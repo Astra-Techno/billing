@@ -1202,8 +1202,8 @@ async function saveSequences() {
         </div>
       </div>
 
-      <!-- Dark Mode Toggle -->
-      <div v-if="!tplEditTarget" class="card card-body mb-4">
+      <!-- Dark Mode Toggle (hidden until every screen supports dark mode) -->
+      <div v-if="!tplEditTarget && bizStore.darkModeReady" class="card card-body mb-4">
         <div class="flex items-center justify-between">
           <div class="flex-1 min-w-0 pr-4">
             <div class="font-semibold text-sm text-gray-800 dark:text-slate-200">Dark Mode</div>
