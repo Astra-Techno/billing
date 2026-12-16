@@ -140,6 +140,13 @@ class ApiClient {
     return d is Map<String, dynamic> ? d : {};
   }
 
+  /// POST task/{name}/{method} for tasks whose `data` is a list of rows.
+  Future<List<Map<String, dynamic>>> taskList(
+    String name,
+    String method, [
+    Map<String, dynamic>? data,
+  ]) async => _rows((await post('task/$name/$method', data))['data']);
+
   /// Downloads a file (e.g. the invoice PDF) with the sign-in headers.
   Future<Uint8List> download(String path) async {
     http.Response res;

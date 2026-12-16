@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
+import 'account.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -32,6 +33,10 @@ class _BusinessPickerState extends State<BusinessPicker> {
     }
   }
 
+  void _addShop() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const AddShopScreen()));
+
   @override
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
@@ -44,17 +49,37 @@ class _BusinessPickerState extends State<BusinessPicker> {
         ],
       ),
       body: session.businesses.isEmpty
-          ? EmptyNote(
-              t(
-                'This account has no shop yet. Create one on the web app first.',
-              ),
-              icon: Icons.storefront_outlined,
+          ? ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                EmptyNote(
+                  t(
+                    'This account has no shop yet. Add your shop to start billing.',
+                  ),
+                  icon: Icons.storefront_outlined,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  key: const Key('picker-add-shop'),
+                  onPressed: _addShop,
+                  icon: const Icon(Icons.add_business_outlined),
+                  label: Text(t('Add my shop')),
+                ),
+              ],
             )
           : ListView.separated(
               padding: const EdgeInsets.all(16),
-              itemCount: session.businesses.length,
+              itemCount: session.businesses.length + 1,
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, i) {
+                if (i == session.businesses.length) {
+                  return TextButton.icon(
+                    key: const Key('picker-add-shop'),
+                    onPressed: _busyId == null ? _addShop : null,
+                    icon: const Icon(Icons.add_business_outlined),
+                    label: Text(t('Add another shop')),
+                  );
+                }
                 final b = session.businesses[i];
                 final current = b.id == session.api.businessId;
                 return Card(

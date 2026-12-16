@@ -41,7 +41,10 @@ async function accept() {
   submitting.value = true
   try {
     const payload = { token: route.params.token }
-    if (!invite.value.user_exists) {
+    if (invite.value.user_exists) {
+      if (!form.value.password) { error.value = 'Enter your account password to join.'; submitting.value = false; return }
+      payload.password = form.value.password
+    } else {
       if (!form.value.name || !form.value.password) { error.value = 'Name and password are required.'; submitting.value = false; return }
       if (form.value.password !== form.value.password_confirmation) { error.value = 'Passwords do not match.'; submitting.value = false; return }
       Object.assign(payload, form.value)
@@ -109,7 +112,11 @@ onMounted(loadInvite)
         <!-- If user already has an account, just show accept button -->
         <template v-if="invite.user_exists">
           <div class="bg-emerald-50 rounded-xl px-4 py-3 text-sm text-emerald-700 font-medium text-center">
-            You already have an {{ APP_NAME }} account. Click below to join the business.
+            You already have an {{ APP_NAME }} account. Enter its password to join the business.
+          </div>
+          <div>
+            <label class="form-label">Your Password</label>
+            <input v-model="form.password" type="password" class="form-input" autocomplete="current-password" placeholder="Your account password" />
           </div>
         </template>
 

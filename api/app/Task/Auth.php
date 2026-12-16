@@ -126,7 +126,7 @@ class Auth extends Task
             $businessId = (int)$bizResult['data']['business_id'];
 
             // 3. Create scoped auth token
-            $token = AuthCore::createToken((int)$user->id, 'web', $businessId);
+            $token = AuthCore::createToken((int)$user->id, AuthCore::deviceName($input['device_name'] ?? null), $businessId);
 
             return $this->success([
                 'token'       => $token,
