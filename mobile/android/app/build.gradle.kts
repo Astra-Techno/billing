@@ -16,7 +16,7 @@ if (keystorePropertiesFile.exists()) {
 val hasUploadKey = keystorePropertiesFile.exists()
 
 android {
-    namespace = "`in`.astratechno.ai_billing"
+    namespace = "in.astratechno.ai_billing"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -28,7 +28,7 @@ android {
     defaultConfig {
         // The app's permanent Play Store ID, kept as is by the owner. It can't
         // change after the first upload.
-        applicationId = "`in`.astratechno.ai_billing"
+        applicationId = "in.astratechno.ai_billing"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
