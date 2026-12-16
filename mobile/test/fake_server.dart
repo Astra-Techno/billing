@@ -11,9 +11,18 @@ class FakeServer {
   /// When true every call fails as if the phone had no signal.
   bool offline = false;
 
+  /// When true the server predates the slim shop read (answers 404 to it).
+  bool oldServer = false;
+
   http.Response _ok(Object data, {int? total}) => http.Response(
     jsonEncode({'success': true, 'data': data, 'total': ?total}),
     200,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
+
+  http.Response _notFound() => http.Response(
+    jsonEncode({'success': false, 'message': 'Not found.'}),
+    404,
     headers: {'content-type': 'application/json; charset=utf-8'},
   );
 
@@ -84,8 +93,15 @@ class FakeServer {
             {'id': 3},
           ],
         });
-      case 'item/Business':
+      case 'item/Business:counter':
+        if (oldServer) return _notFound();
         return _ok({'name': 'Sri Murugan Stores', 'upi_id': 'murugan@okbank'});
+      case 'item/Business':
+        return _ok({
+          'name': 'Sri Murugan Stores',
+          'upi_id': 'murugan@okbank',
+          'bank_account_no': '000111222333',
+        });
       case 'invoice/77/serial-data':
         return _ok({
           'bytes': base64Encode([0x1B, 0x40, 0x48, 0x69, 0x0A]),

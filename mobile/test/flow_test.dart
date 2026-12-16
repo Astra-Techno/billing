@@ -86,6 +86,11 @@ void main() {
       await tester.tap(find.text('UPI'));
       await tester.pumpAndSettle();
       expect(find.text('murugan@okbank'), findsOneWidget);
+      // The slim shop read, so bank details never reach the phone.
+      expect(
+        server.calls.map((r) => r.url.path),
+        isNot(contains('/api/item/Business')),
+      );
       await tester.tap(find.textContaining('Complete sale'));
       await tester.pumpAndSettle();
 

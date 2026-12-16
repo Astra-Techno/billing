@@ -195,4 +195,20 @@ void main() {
     expect(rig.port.sent.last.$2, [0x1B, 0x40, 0x48, 0x69, 0x0A]);
     expect(find.text('Sent to PSF588'), findsOneWidget);
   });
+
+  testWidgets('an older server without the slim shop read still shows UPI', (
+    tester,
+  ) async {
+    final rig = Rig();
+    rig.server.oldServer = true;
+    await rig.start(tester);
+    await rig.openNewBill(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Add').first);
+    await tester.pump();
+    await tester.tap(find.text('Charge'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('UPI'));
+    await tester.pumpAndSettle();
+    expect(find.text('murugan@okbank'), findsOneWidget);
+  });
 }

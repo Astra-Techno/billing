@@ -47,7 +47,7 @@ class _PayScreenState extends State<PayScreen> {
     final scope = scopeOf(session.api);
     _shopName = session.business?.name ?? '';
     try {
-      final b = await session.api.item('Business');
+      final b = await _shopDetails(session.api);
       final upi = '${b['upi_id'] ?? ''}'.trim();
       final name = '${b['name'] ?? _shopName}';
       session.cache
@@ -68,6 +68,17 @@ class _PayScreenState extends State<PayScreen> {
           _shopName = saved.name ?? _shopName;
         });
       }
+    }
+  }
+
+  /// The slim shop read (no bank details). Servers from before it existed
+  /// answer 404, so fall back to the full read there.
+  Future<Map<String, dynamic>> _shopDetails(ApiClient api) async {
+    try {
+      return await api.item('Business:counter');
+    } on ApiException catch (e) {
+      if (e.status == 404) return api.item('Business');
+      rethrow;
     }
   }
 

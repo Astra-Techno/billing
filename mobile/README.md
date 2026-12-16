@@ -11,7 +11,7 @@ sign-in and endpoints as the web app, so the backend needs no change.
 | Choose shop | Shown only when the account has more than one business | `POST /switch-business` |
 | Home | Today's sales, money to collect, overdue count, quick actions, recent bills | `list/Dashboard:stats`, `list/Invoice` |
 | New bill | Search items or type a barcode, + and − steppers, walk-in or a saved customer | `all/Product`, `task/Inventory/overview`, `list/Client`, `task/Client/create` |
-| Payment | Cash, UPI (shows a UPI QR when the shop has a UPI ID) or card, then Complete sale. "Customer will pay later" saves an unpaid bill | `task/Invoice/checkout` with a retry-safe `pos_request_id`, or `task/Invoice/create` + `markSent` |
+| Payment | Cash, UPI (shows a UPI QR when the shop has a UPI ID, read from `item/Business:counter`, which leaves out bank details) or card, then Complete sale. "Customer will pay later" saves an unpaid bill | `task/Invoice/checkout` with a retry-safe `pos_request_id`, or `task/Invoice/create` + `markSent` |
 | Sale complete | Share the bill PDF (WhatsApp or any app), view the bill, next bill | `GET /invoice/{id}/pdf` |
 | Bills | Filter by status, search, endless scroll | `list/Invoice` |
 | Bill detail | Items, GST, payments; record a payment or mark a draft sent; share PDF | `item/Invoice`, `list/Invoice:items`, `list/Invoice:payments`, `task/Payment/record`, `task/Invoice/markSent` |
@@ -64,7 +64,6 @@ Needs Flutter 3.50 or newer. Release signing and the Play Store listing come in 
 - `all/Product` has no limit, so very large catalogues download in full each time.
 - No "updated since" filter for syncing only what changed.
 - `list/Invoice` takes one `filter.status`, so "all unpaid" (sent, part paid and overdue together) needs three calls; the Bills tab shows them as separate filters.
-- `item/Business` returns every business column to the phone, including bank details; a slimmer read for the app would be safer.
 - No figure for today's sales, so Home adds up today's bills (up to 1,000) on the phone.
 - Cashier shifts only work for a paired Counter PC; a phone (or a phone paired as a counter) would need
   `CashierShift` to accept the signed-in user without a device id.
