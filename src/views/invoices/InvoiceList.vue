@@ -9,7 +9,7 @@ import HelpIcon from '../../components/HelpIcon.vue'
 import { useTour } from '../../composables/useTour'
 import { usePagedList } from '../../composables/usePagedList'
 import { useRole } from '../../composables/useRole'
-import InvoiceForm from './InvoiceForm.vue'
+import InvoicesSummary from './InvoicesSummary.vue'
 
 const { startTour, isTourSeen } = useTour('invoice-list', [
   { target: '[data-tour="inv-tabs"]', title: 'Filter by Status', text: 'Quickly switch between All, Draft, Awaiting Payment, and Overdue invoices.' },
@@ -451,7 +451,7 @@ const activeDateLabel = () => {
       </button>
       <router-view v-slot="{ Component }">
         <component v-if="Component" :is="Component" :key="$route.fullPath" @refresh="reload" />
-        <InvoiceForm v-else :key="'default-new'" @refresh="reload" />
+        <InvoicesSummary v-else key="summary" />
       </router-view>
     </div>
   </div>
