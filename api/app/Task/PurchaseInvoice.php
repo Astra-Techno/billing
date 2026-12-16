@@ -212,8 +212,7 @@ class PurchaseInvoice extends Task
 
         // Reverse stock if it was recorded
         if (in_array($pi->status, ['recorded', 'paid', 'partial'])) {
-            $locId = (int)($pi->location_id ?: InventoryStock::defaultLocation($businessId));
-            InventoryStock::postDocument($businessId, $locId, 'purchase_invoice', (int)$pi->id, 'purchase_invoice_items', 'pi_id', 'purchase', -1, $this->userId());
+            InventoryStock::reverseDocument($businessId, 'purchase_invoice', (int)$pi->id, $this->userId());
         }
 
         DB::statement(
