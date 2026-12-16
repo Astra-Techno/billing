@@ -258,4 +258,38 @@ void main() {
     );
     expect(jsonDecode(end.body), {'id': 2});
   });
+
+  testWidgets('to collect opens every unpaid bill in one list', (tester) async {
+    final rig = Rig();
+    await rig.start(tester);
+    expect(find.text('₹1,200'), findsOneWidget);
+    expect(
+      rig.server.calls.any(
+        (r) => r.url.queryParameters['filter.from_date'] != null,
+      ),
+      isFalse,
+      reason: "today's sales come from Dashboard:today",
+    );
+    await tester.tap(find.text('₹42,300 to collect'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kumar Traders'), findsOneWidget);
+    expect(find.text('Lakshmi Bakery'), findsOneWidget);
+    final q = rig.server.calls.last.url.queryParameters;
+    expect(q['filter.unpaid'], '1');
+    expect(q.containsKey('filter.status'), isFalse);
+  });
+
+  testWidgets('an older server still gets today and the Unpaid filter', (
+    tester,
+  ) async {
+    final rig = Rig();
+    rig.server.oldServer = true;
+    await rig.start(tester);
+    expect(find.text('₹1,200'), findsOneWidget);
+    await tester.tap(find.text('₹42,300 to collect'));
+    await tester.pumpAndSettle();
+    final q = rig.server.calls.last.url.queryParameters;
+    expect(q['filter.status'], 'sent');
+    expect(q.containsKey('filter.unpaid'), isFalse);
+  });
 }

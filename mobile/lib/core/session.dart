@@ -67,6 +67,11 @@ class Session extends ChangeNotifier {
   /// The camera scanner; null means the real one.
   final ScannerPort? scanner;
 
+  /// True once the server answered `Dashboard:today`, which came with the
+  /// `filter.unpaid` bill filter. Older servers ignore that filter, so the
+  /// phone only uses it when this is true.
+  final dayTotals = ValueNotifier<bool>(false);
+
   bool ready = false;
   String userName = '';
   List<Business> businesses = [];

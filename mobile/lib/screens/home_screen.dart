@@ -49,28 +49,28 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _error = null);
     try {
       final d = today();
+      final session = SessionScope.read(context);
       final results = await Future.wait([
         api.list('Dashboard:stats'),
-        api.list('Invoice', {
-          'filter.from_date': d,
-          'filter.to_date': d,
-          'limit': 1000,
-        }),
+        _today(api, d),
         api.list('Invoice', {
           'sort_by': 'i.created_at',
           'sort_order': 'desc',
           'limit': 6,
         }),
       ]);
-      final todays = results[1].rows.where(
-        (b) => b['status'] != 'draft' && b['status'] != 'cancelled',
-      );
+      final day = results[1] as ({double total, int count, bool fromServer});
+      final stats =
+          results[0] as ({List<Map<String, dynamic>> rows, int total});
+      final recent =
+          results[2] as ({List<Map<String, dynamic>> rows, int total});
+      session.dayTotals.value = day.fromServer;
       if (!mounted) return;
       setState(() {
-        _stats = results[0].rows.isNotEmpty ? results[0].rows.first : {};
-        _todaySales = todays.fold(0.0, (s, b) => s + toNum(b['total']));
-        _todayCount = todays.length;
-        _recent = results[2].rows;
+        _stats = stats.rows.isNotEmpty ? stats.rows.first : {};
+        _todaySales = day.total;
+        _todayCount = day.count;
+        _recent = recent.rows;
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -81,6 +81,38 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
     }
+  }
+
+  /// Today's sales from `Dashboard:today`, or, on a server without it
+  /// (403/404), by adding up today's bills as before.
+  Future<({double total, int count, bool fromServer})> _today(
+    ApiClient api,
+    String d,
+  ) async {
+    try {
+      final res = await api.list('Dashboard:today', {'filter.date': d});
+      final row = res.rows.isNotEmpty ? res.rows.first : <String, dynamic>{};
+      return (
+        total: toNum(row['total_sales']),
+        count: toNum(row['bill_count']).toInt(),
+        fromServer: true,
+      );
+    } on ApiException catch (e) {
+      if (e.status != 403 && e.status != 404) rethrow;
+    }
+    final res = await api.list('Invoice', {
+      'filter.from_date': d,
+      'filter.to_date': d,
+      'limit': 1000,
+    });
+    final todays = res.rows.where(
+      (b) => b['status'] != 'draft' && b['status'] != 'cancelled',
+    );
+    return (
+      total: todays.fold(0.0, (s, b) => s + toNum(b['total'])),
+      count: todays.length,
+      fromServer: false,
+    );
   }
 
   void _openBills(String filter) {

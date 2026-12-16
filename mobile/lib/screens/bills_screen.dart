@@ -10,9 +10,11 @@ import '../widgets/common.dart';
 import 'bill_detail_screen.dart';
 
 /// Status values the server stores, with the words the shop owner sees.
-const billFilters = <(String, String)>[
+/// 'unpaid' (sent, part paid and overdue together) needs a server with
+/// `filter.unpaid`; an older one gets 'sent' in its place.
+List<(String, String)> billFilters({required bool allUnpaid}) => [
   ('all', 'All'),
-  ('sent', 'Unpaid'),
+  allUnpaid ? ('unpaid', 'Unpaid') : ('sent', 'Unpaid'),
   ('partial', 'Part paid'),
   ('overdue', 'Overdue'),
   ('paid', 'Paid'),
@@ -68,7 +70,8 @@ class _BillsScreenState extends State<BillsScreen> {
     final f = billsFilterRequest.value;
     if (f == null) return;
     billsFilterRequest.value = null;
-    final next = f == 'unpaid' ? 'sent' : f;
+    final allUnpaid = SessionScope.read(context).dayTotals.value;
+    final next = f == 'unpaid' && !allUnpaid ? 'sent' : f;
     if (next != _filter) {
       setState(() => _filter = next);
       _reload();
@@ -80,7 +83,10 @@ class _BillsScreenState extends State<BillsScreen> {
     'sort_order': 'desc',
     'limit': _pageSize,
     'page': _page,
-    if (_filter != 'all') 'filter.status': _filter,
+    if (_filter == 'unpaid')
+      'filter.unpaid': 1
+    else if (_filter != 'all')
+      'filter.status': _filter,
     if (_search.text.trim().isNotEmpty)
       'filter.search': '%${_search.text.trim()}%',
   };
@@ -140,32 +146,35 @@ class _BillsScreenState extends State<BillsScreen> {
               ),
             ),
           ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                for (final (key, label) in billFilters)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(label),
-                      selected: _filter == key,
-                      showCheckmark: false,
-                      labelStyle: TextStyle(
-                        color: _filter == key
-                            ? AppColors.primary
-                            : AppColors.ink,
-                        fontWeight: FontWeight.w600,
+          ValueListenableBuilder<bool>(
+            valueListenable: SessionScope.read(context).dayTotals,
+            builder: (context, allUnpaid, _) => SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  for (final (key, label) in billFilters(allUnpaid: allUnpaid))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(label),
+                        selected: _filter == key,
+                        showCheckmark: false,
+                        labelStyle: TextStyle(
+                          color: _filter == key
+                              ? AppColors.primary
+                              : AppColors.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        onSelected: (_) {
+                          setState(() => _filter = key);
+                          _reload();
+                        },
                       ),
-                      onSelected: (_) {
-                        setState(() => _filter = key);
-                        _reload();
-                      },
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           Expanded(
