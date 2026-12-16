@@ -14,6 +14,31 @@ class FakeServer {
   /// When true the server predates the slim shop read (answers 404 to it).
   bool oldServer = false;
 
+  /// Sign-ins listed by task/Auth/sessions; endSession removes one.
+  final sessions = <Map<String, dynamic>>[
+    {
+      'id': 3,
+      'name': 'Samsung SM-A155F',
+      'current': true,
+      'last_used_at': '2026-12-16 10:00:00',
+      'created_at': '2026-12-01 09:00:00',
+    },
+    {
+      'id': 2,
+      'name': 'Redmi Note 13',
+      'current': false,
+      'last_used_at': '2026-11-20 18:30:00',
+      'created_at': '2026-11-02 09:00:00',
+    },
+    {
+      'id': 1,
+      'name': 'web',
+      'current': false,
+      'last_used_at': null,
+      'created_at': '2026-10-01 09:00:00',
+    },
+  ];
+
   http.Response _ok(Object data, {int? total}) => http.Response(
     jsonEncode({'success': true, 'data': data, 'total': ?total}),
     200,
@@ -106,6 +131,15 @@ class FakeServer {
         return _ok({
           'bytes': base64Encode([0x1B, 0x40, 0x48, 0x69, 0x0A]),
         });
+      case 'task/Auth/sessions':
+        if (oldServer) return _notFound();
+        return _ok(sessions);
+      case 'task/Auth/endSession':
+        final id = (jsonDecode(req.body) as Map<String, dynamic>)['id'];
+        final before = sessions.length;
+        sessions.removeWhere((s) => s['id'] == id && s['current'] != true);
+        if (sessions.length == before) return _notFound();
+        return _ok(const <String, dynamic>{});
       case 'task/Invoice/checkout':
         checkoutBody = jsonDecode(req.body) as Map<String, dynamic>;
         checkouts.add(checkoutBody!);

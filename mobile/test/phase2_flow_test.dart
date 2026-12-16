@@ -7,6 +7,7 @@ import 'package:ai_billing/main.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -210,5 +211,51 @@ void main() {
     await tester.tap(find.text('UPI'));
     await tester.pumpAndSettle();
     expect(find.text('murugan@okbank'), findsOneWidget);
+  });
+
+  testWidgets('sign-in sends the phone name; sign out another device', (
+    tester,
+  ) async {
+    const channel = MethodChannel('ai_billing/device');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'name' ? 'Samsung SM-A155F' : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final rig = Rig();
+    await rig.start(tester);
+    final login = rig.server.calls.firstWhere(
+      (r) => r.url.path == '/api/login',
+    );
+    expect(jsonDecode(login.body)['device_name'], 'Samsung SM-A155F');
+
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Signed-in devices'), 200);
+    await tester.tap(find.text('Signed-in devices'));
+    await tester.pumpAndSettle();
+    expect(find.text('This phone'), findsOneWidget);
+    expect(find.text('Redmi Note 13'), findsOneWidget);
+    expect(find.text('Web browser'), findsOneWidget);
+    expect(find.textContaining('Used 1 Oct'), findsOneWidget);
+    // The phone in hand has no Sign out button, the other two do.
+    expect(find.widgetWithText(TextButton, 'Sign out'), findsNWidgets(2));
+
+    await tester.tap(find.widgetWithText(TextButton, 'Sign out').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out Redmi Note 13?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Redmi Note 13'), findsNothing);
+    expect(rig.server.sessions.map((s) => s['id']), [3, 1]);
+    final end = rig.server.calls.lastWhere(
+      (r) => r.url.path == '/api/task/Auth/endSession',
+    );
+    expect(jsonDecode(end.body), {'id': 2});
   });
 }

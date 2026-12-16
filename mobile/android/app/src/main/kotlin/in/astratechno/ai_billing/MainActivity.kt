@@ -33,6 +33,10 @@ import java.util.concurrent.Executors
  *  - openSettings -> opens Android's Bluetooth settings to pair a printer
  *
  * Error codes: off, permission, unsupported, connect, write.
+ *
+ * Channel "ai_billing/device":
+ *  - name -> the phone's maker and model, e.g. "Samsung SM-A155F", which the
+ *            server saves with the sign-in so it can be signed out later.
  */
 // Bluetooth calls only run after hasConnectPermission(), checked by hand.
 @SuppressLint("MissingPermission")
@@ -49,6 +53,21 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result -> handle(call, result) }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ai_billing/device")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "name") result.success(phoneName()) else result.notImplemented()
+            }
+    }
+
+    private fun phoneName(): String {
+        val maker = Build.MANUFACTURER.orEmpty().trim()
+        val model = Build.MODEL.orEmpty().trim()
+        val brand = maker.replaceFirstChar { it.titlecase() }
+        return when {
+            model.isEmpty() -> brand.ifEmpty { "Android phone" }
+            maker.isEmpty() || model.lowercase().startsWith(maker.lowercase()) -> model
+            else -> "$brand $model"
+        }
     }
 
     override fun onDestroy() {

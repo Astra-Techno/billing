@@ -16,7 +16,7 @@ sign-in and endpoints as the web app, so the backend needs no change.
 | Bills | Filter by status, search, endless scroll | `list/Invoice` |
 | Bill detail | Items, GST, payments; record a payment or mark a draft sent; share PDF | `item/Invoice`, `list/Invoice:items`, `list/Invoice:payments`, `task/Payment/record`, `task/Invoice/markSent` |
 | Customers | Who owes what, call, WhatsApp reminder the owner sends themselves, add a customer | `list/Client`, `list/Invoice` |
-| More | Switch shop, open the full web app, sign out | `POST /logout` |
+| More | Switch shop, open the full web app, see signed-in devices, sign out | `POST /logout` |
 
 Tax, discount and round-off always come from the server; the phone shows an estimate while billing.
 The sign-in token is kept in Android's encrypted storage, and any 401 signs the phone out.
@@ -56,9 +56,15 @@ Needs Flutter 3.50 or newer. Release signing and the Play Store listing come in 
 - Not checked on a real phone yet: the APK build, the Bluetooth printer and the camera. The tests run the
   screens against fakes, and the Kotlin channel was compiled against the Android and Flutter libraries.
 
-## API gaps noticed (backend left unchanged)
+## Server changes made for the phone
 
-- Every token is saved with the name `web`, so a phone can't be listed or signed out on its own.
+| Change | What it gives the phone |
+|---|---|
+| `item/Business:counter` | The shop's name, address, GSTIN and UPI ID for receipts and UPI, without bank details. |
+| `device_name` on `POST /login`, `task/Auth/sessions`, `task/Auth/endSession` | Each sign-in carries the phone's maker and model. More > Signed-in devices lists them and signs out an old or lost phone. Sign-ins with no name show as "Web browser". |
+
+## API gaps still open
+
 - No endpoint to register a phone for push notifications.
 - Uploads are base64 inside JSON, slow for camera photos.
 - `all/Product` has no limit, so very large catalogues download in full each time.
