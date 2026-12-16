@@ -8,6 +8,7 @@ import 'package:ai_billing/core/local_store.dart';
 import 'package:ai_billing/core/offline.dart';
 import 'package:ai_billing/core/printer.dart';
 import 'package:ai_billing/screens/devices_screen.dart';
+import 'package:ai_billing/screens/shift_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -258,5 +259,14 @@ void main() {
     expect(lastUsed('2026-11-20 18:30:00', now), 'Used 20 Nov');
     expect(lastUsed('2025-11-20 18:30:00', now), 'Used 20 Nov 2025');
     expect(lastUsed(null, now), 'Not used yet');
+  });
+
+  test('shift wording', () {
+    expect(differenceText(0), 'Cash matches');
+    expect(differenceText(-10), 'Short by ₹10');
+    expect(differenceText(25.5), 'Over by ₹25.50');
+    final now = DateTime(2026, 12, 16, 15);
+    expect(openedWhen('2026-12-16 09:30:00', now), '9:30 AM');
+    expect(openedWhen('2026-12-15 21:05:00', now), '15 Dec, 9:05 PM');
   });
 }

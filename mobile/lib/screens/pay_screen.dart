@@ -106,13 +106,19 @@ class _PayScreenState extends State<PayScreen> {
     _requestId ??= const Uuid().v4();
     // A new payment method after a failed try is a new request body, but
     // keeps the same id so the server still sees one sale.
+    final session = SessionScope.read(context);
+    final shiftId = _body?['shift_id'] ?? session.shift.id;
     _body = {
       ...(_body ?? widget.draft.payload()),
       'pos_request_id': _requestId,
       'payment_date': _body?['payment_date'] ?? today(),
       'method': _method,
+      // The sale counts in the cashier's open shift; kept with the sale if
+      // it waits on the phone, and ignored by the server once that shift
+      // is closed.
+      'shift_id': ?shiftId,
     };
-    final api = SessionScope.read(context).api;
+    final api = session.api;
     final nav = Navigator.of(context);
     try {
       final data = await api.task('Invoice', 'checkout', _body!);

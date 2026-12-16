@@ -7,6 +7,7 @@ import '../widgets/common.dart';
 import 'business_picker.dart';
 import 'devices_screen.dart';
 import 'printer_screen.dart';
+import 'shift_screen.dart';
 import 'waiting_bills_screen.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -139,6 +140,29 @@ class MoreScreen extends StatelessWidget {
                         MaterialPageRoute(
                           builder: (_) => const WaitingBillsScreen(),
                         ),
+                      ),
+                    );
+                  },
+                ),
+                ListenableBuilder(
+                  listenable: session.shift,
+                  builder: (context, _) {
+                    final shift = session.shift;
+                    if (!shift.supported) return const SizedBox.shrink();
+                    return ListTile(
+                      leading: const Icon(
+                        Icons.point_of_sale_outlined,
+                        color: AppColors.primary,
+                      ),
+                      title: const Text('Cashier shift'),
+                      subtitle: Text(
+                        shift.isOpen
+                            ? 'Open since ${openedWhen(shift.shift!['opened_at'])}'
+                            : 'Not open',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ShiftScreen()),
                       ),
                     );
                   },

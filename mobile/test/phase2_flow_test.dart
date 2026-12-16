@@ -292,4 +292,69 @@ void main() {
     expect(q['filter.status'], 'sent');
     expect(q.containsKey('filter.unpaid'), isFalse);
   });
+
+  testWidgets('open a shift, sell in it, close it with the cash counted', (
+    tester,
+  ) async {
+    final rig = Rig();
+    await rig.start(tester);
+
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not open'), findsOneWidget);
+    await tester.tap(find.text('Cashier shift'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Cash in drawer now'),
+      '500',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Open shift'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open since 9:30 AM'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Open since 9:30 AM'), findsOneWidget);
+
+    // A cash sale carries the shift.
+    await rig.openNewBill(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Add').first);
+    await tester.pump();
+    await tester.tap(find.text('Charge'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Complete sale'));
+    await tester.pumpAndSettle();
+    expect(rig.server.checkoutBody!['shift_id'], 41);
+    // Let the floating "sent" message go before tapping Done.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('More').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cashier shift'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,130'), findsOneWidget); // 500 + 630 expected
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Cash counted in drawer'),
+      '1120',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Close shift'));
+    await tester.pumpAndSettle();
+    expect(find.text('Close this shift?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Close shift').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Shift closed'), findsOneWidget);
+    expect(find.text('Short by ₹10'), findsOneWidget);
+    expect(rig.session.shift.isOpen, isFalse);
+  });
+
+  testWidgets('an older server hides the shift tile', (tester) async {
+    final rig = Rig();
+    rig.server.oldServer = true;
+    await rig.start(tester);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cashier shift'), findsNothing);
+  });
 }

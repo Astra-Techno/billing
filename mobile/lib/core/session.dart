@@ -10,6 +10,7 @@ import 'device.dart';
 import 'local_store.dart';
 import 'offline.dart';
 import 'printer.dart';
+import 'shift.dart';
 
 /// The live billing server. A different one can be set on the sign-in screen.
 const defaultApiUrl = 'https://billing.cloudkart24.com/api';
@@ -47,6 +48,7 @@ class Session extends ChangeNotifier {
       port: printerPort ?? AndroidBluetoothPrinter(),
       store: this.store,
     );
+    shift = ShiftState(this.store);
   }
 
   final FlutterSecureStorage _secure;
@@ -63,6 +65,9 @@ class Session extends ChangeNotifier {
 
   /// The paired Bluetooth printer.
   late final PrinterSettings printer;
+
+  /// The cashier's open shift on this phone, if any.
+  late final ShiftState shift;
 
   /// The camera scanner; null means the real one.
   final ScannerPort? scanner;
@@ -115,6 +120,7 @@ class Session extends ChangeNotifier {
     try {
       await offline.load().timeout(const Duration(seconds: 5));
       await printer.load().timeout(const Duration(seconds: 5));
+      await shift.load(scopeOf(api)).timeout(const Duration(seconds: 5));
     } catch (_) {}
     offline.useScope(scopeOf(api));
     ready = true;
@@ -150,6 +156,10 @@ class Session extends ChangeNotifier {
     api.token = '${data['token']}';
     api.businessId = int.tryParse('${data['business_id'] ?? ''}');
     offline.useScope(scopeOf(api));
+    await shift
+        .load(scopeOf(api))
+        .timeout(const Duration(seconds: 5))
+        .catchError((_) {});
     await _save();
     notifyListeners();
   }
@@ -162,6 +172,10 @@ class Session extends ChangeNotifier {
     }
     api.businessId = id;
     offline.useScope(scopeOf(api));
+    await shift
+        .load(scopeOf(api))
+        .timeout(const Duration(seconds: 5))
+        .catchError((_) {});
     await _save();
     notifyListeners();
   }

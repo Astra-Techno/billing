@@ -50,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final d = today();
       final session = SessionScope.read(context);
+      session.shift.refresh(api).catchError((_) {});
       final results = await Future.wait([
         api.list('Dashboard:stats'),
         _today(api, d),
