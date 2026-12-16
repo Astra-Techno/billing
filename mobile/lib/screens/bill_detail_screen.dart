@@ -8,8 +8,12 @@ import '../core/share_bill.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/form_bits.dart';
+import 'office/credit_notes.dart';
+import 'office/invoice_form_screen.dart';
 import 'payment_sheet.dart';
 import 'printer_screen.dart';
+import '../core/strings.dart';
 
 class BillDetailScreen extends StatefulWidget {
   const BillDetailScreen({super.key, required this.id});
@@ -68,7 +72,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
           .task('Invoice', 'markSent', {'id': widget.id});
       notifyBillsChanged();
       await _load();
-      if (mounted) showMessage(context, 'Bill marked as sent');
+      if (mounted) showMessage(context, t('Bill marked as sent'));
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message, error: true);
     } finally {
@@ -87,7 +91,10 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
     try {
       await session.printer.printInvoice(session.api, widget.id);
       if (mounted) {
-        showMessage(context, 'Sent to ${session.printer.printer!.name}');
+        showMessage(
+          context,
+          t('Sent to {printer}', {'printer': session.printer.printer!.name}),
+        );
       }
     } on PrinterException catch (e) {
       if (mounted) showMessage(context, e.message, error: true);
@@ -108,7 +115,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
       if (mounted) {
         showMessage(
           context,
-          'Could not open sharing on this phone.',
+          t('Could not open sharing on this phone.'),
           error: true,
         );
       }
@@ -117,11 +124,119 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
     }
   }
 
+  Future<void> _edit() async {
+    final saved = await openInvoiceForm(
+      context,
+      id: widget.id,
+      mode: InvoiceFormMode.edit,
+    );
+    if (saved == true) {
+      await _load();
+      if (mounted) showMessage(context, t('Bill updated'));
+    }
+  }
+
+  Future<void> _duplicate() async {
+    final nav = Navigator.of(context);
+    setState(() => _acting = true);
+    final data = await runTask(context, 'Invoice', 'duplicate', {
+      'id': widget.id,
+    });
+    if (mounted) setState(() => _acting = false);
+    final id = int.tryParse('${data?['invoice_id'] ?? ''}');
+    if (data == null || id == null || !mounted) return;
+    notifyBillsChanged();
+    showMessage(context, t('Copied as a new draft bill'));
+    nav.pushReplacement(
+      MaterialPageRoute(builder: (_) => BillDetailScreen(id: id)),
+    );
+  }
+
+  Future<void> _cancel() async {
+    final ok = await confirm(
+      context,
+      title: t('Cancel this bill?'),
+      body: t(
+        'The bill stays in your records as cancelled, and its items go '
+        'back into stock. This cannot be undone.',
+      ),
+      action: t('Cancel bill'),
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _acting = true);
+    final data = await runTask(context, 'Invoice', 'cancel', {'id': widget.id});
+    if (mounted) setState(() => _acting = false);
+    if (data == null || !mounted) return;
+    notifyBillsChanged();
+    await _load();
+    if (mounted) showMessage(context, t('Bill cancelled'));
+  }
+
+  Future<void> _delete() async {
+    final ok = await confirm(
+      context,
+      title: t('Delete this bill?'),
+      body: t(
+        'The bill and its payments are removed for good. This cannot be '
+        'undone.',
+      ),
+      action: t('Delete'),
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    final nav = Navigator.of(context);
+    setState(() => _acting = true);
+    final data = await runTask(context, 'Invoice', 'delete', {'id': widget.id});
+    if (mounted) setState(() => _acting = false);
+    if (data == null || !mounted) return;
+    notifyBillsChanged();
+    showMessage(context, t('Bill deleted'));
+    nav.pop();
+  }
+
+  Future<void> _credit() async {
+    await openCreditNoteForm(context, widget.id);
+    if (mounted) await _load();
+  }
+
+  Widget _menu(Map<String, dynamic> bill) {
+    final status = '${bill['status'] ?? ''}';
+    return PopupMenuButton<String>(
+      key: const Key('bill-menu'),
+      enabled: !_acting,
+      onSelected: (v) => switch (v) {
+        'edit' => _edit(),
+        'copy' => _duplicate(),
+        'cancel' => _cancel(),
+        'credit' => _credit(),
+        'delete' => _delete(),
+        _ => null,
+      },
+      itemBuilder: (_) => [
+        if (status != 'cancelled')
+          PopupMenuItem(value: 'edit', child: Text(t('Edit bill'))),
+        PopupMenuItem(value: 'copy', child: Text(t('Copy as new bill'))),
+        if (status != 'cancelled' && status != 'draft')
+          PopupMenuItem(value: 'credit', child: Text(t('Make credit note'))),
+        if (status != 'cancelled' && status != 'paid' && status != 'draft')
+          PopupMenuItem(value: 'cancel', child: Text(t('Cancel bill'))),
+        PopupMenuItem(
+          value: 'delete',
+          child: Text(
+            t('Delete'),
+            style: const TextStyle(color: AppColors.danger),
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _pay() async {
     final saved = await showRecordPayment(context, _bill!);
     if (saved == true) {
       await _load();
-      if (mounted) showMessage(context, 'Payment saved');
+      if (mounted) showMessage(context, t('Payment saved'));
     }
   }
 
@@ -131,8 +246,9 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          bill == null ? 'Bill' : '${bill['number'] ?? 'Draft bill'}',
+          bill == null ? t('Bill') : '${bill['number'] ?? t('Draft bill')}',
         ),
+        actions: [if (bill != null) _menu(bill)],
       ),
       body: bill == null
           ? (_error != null
@@ -157,10 +273,10 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
-                Avatar('${bill['client_name'] ?? 'Walk-in'}', size: 56),
+                Avatar('${bill['client_name'] ?? t('Walk-in')}', size: 56),
                 const SizedBox(height: 10),
                 Text(
-                  '${bill['client_name'] ?? 'Walk-in Customer'}',
+                  '${bill['client_name'] ?? t('Walk-in Customer')}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 18,
@@ -185,9 +301,9 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                 const SizedBox(height: 10),
                 Text(
                   [
-                    'Issued ${shortDate(bill['issue_date'])}',
+                    t('Issued {date}', {'date': shortDate(bill['issue_date'])}),
                     if (due > 0 && status != 'draft')
-                      'due ${shortDate(bill['due_date'])}',
+                      t('due {date}', {'date': shortDate(bill['due_date'])}),
                   ].join(' · '),
                   style: const TextStyle(color: AppColors.muted),
                 ),
@@ -196,7 +312,10 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                     toNum(bill['amount_paid']) > 0) ...[
                   const SizedBox(height: 6),
                   Text(
-                    '${inr(bill['amount_paid'])} paid, ${inr(due)} still due',
+                    t('{paid} paid, {due} still due', {
+                      'paid': inr(bill['amount_paid']),
+                      'due': inr(due),
+                    }),
                     style: const TextStyle(
                       color: AppColors.warn,
                       fontWeight: FontWeight.w600,
@@ -207,19 +326,19 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
             ),
           ),
         ),
-        const SectionTitle('Items'),
+        SectionTitle(t('Items')),
         Card(
           child: Column(
             children: [
               for (final it in _items)
                 ListTile(
                   title: Text(
-                    '${it['description'] ?? it['product_name'] ?? 'Item'}',
+                    '${it['description'] ?? it['product_name'] ?? t('Item')}',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     '${_qty(it['quantity'])} ${it['unit'] ?? ''} × ${inr(it['unit_price'])}'
-                    '${toNum(it['gst_rate']) > 0 ? ' · GST ${_qty(it['gst_rate'])}%' : ''}',
+                    '${toNum(it['gst_rate']) > 0 ? ' · ${t('GST')} ${_qty(it['gst_rate'])}%' : ''}',
                     style: const TextStyle(color: AppColors.muted),
                   ),
                   trailing: Text(
@@ -232,13 +351,13 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    _row('Subtotal', inr(bill['subtotal'])),
-                    if (discount > 0) _row('Discount', '− ${inr(discount)}'),
-                    if (tax > 0) _row('GST', inr(tax)),
+                    _row(t('Subtotal'), inr(bill['subtotal'])),
+                    if (discount > 0) _row(t('Discount'), '− ${inr(discount)}'),
+                    if (tax > 0) _row(t('GST'), inr(tax)),
                     if (roundOff.abs() >= 0.01)
-                      _row('Round off', inr(roundOff)),
+                      _row(t('Round off'), inr(roundOff)),
                     const SizedBox(height: 6),
-                    _row('Total', inr(bill['total']), bold: true),
+                    _row(t('Total'), inr(bill['total']), bold: true),
                   ],
                 ),
               ),
@@ -246,7 +365,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
           ),
         ),
         if (_payments.isNotEmpty) ...[
-          const SectionTitle('Payments'),
+          SectionTitle(t('Payments')),
           Card(
             child: Column(
               children: [
@@ -295,7 +414,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
             if (status == 'draft' || canPay) ...[
               // A main action needs the room, so Share and Print become icons.
               IconButton.outlined(
-                tooltip: 'Share',
+                tooltip: t('Share'),
                 style: IconButton.styleFrom(
                   fixedSize: const Size(52, 52),
                   side: const BorderSide(color: AppColors.line),
@@ -305,7 +424,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
               ),
               const SizedBox(width: 8),
               IconButton.outlined(
-                tooltip: 'Print',
+                tooltip: t('Print'),
                 style: IconButton.styleFrom(
                   fixedSize: const Size(52, 52),
                   side: const BorderSide(color: AppColors.line),
@@ -322,7 +441,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                       ? _markSent
                       : _pay,
                   child: Text(
-                    status == 'draft' ? 'Mark sent' : 'Record payment',
+                    status == 'draft' ? t('Mark sent') : t('Record payment'),
                   ),
                 ),
               ),
@@ -331,7 +450,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _acting ? null : _share,
                   icon: const Icon(Icons.share_rounded),
-                  label: const Text('Share'),
+                  label: Text(t('Share')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -339,7 +458,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _acting ? null : _print,
                   icon: const Icon(Icons.print_outlined),
-                  label: const Text('Print'),
+                  label: Text(t('Print')),
                 ),
               ),
             ],

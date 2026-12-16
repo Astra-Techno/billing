@@ -176,7 +176,7 @@ onMounted(() => {
                                   'bg-gray-100 text-gray-500 border border-gray-200/60': dc.status === 'draft',
                                   'bg-red-50 text-red-600 border border-red-100': dc.status === 'cancelled'
                               }">
-                            {{ statusLabel(dc.status).toUpperCase() }}
+                            {{ statusLabel(dc.status) }}
                         </span>
                     </div>
                     <div v-if="dc.vehicle_no" class="mt-1.5 text-[10px] uppercase font-bold tracking-wider text-gray-400 bg-gray-50/80 px-2 py-0.5 rounded-md inline-block border border-gray-100">

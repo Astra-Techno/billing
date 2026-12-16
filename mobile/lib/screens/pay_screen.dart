@@ -10,6 +10,7 @@ import '../main.dart';
 import '../theme.dart';
 import 'bill_done_screen.dart';
 import 'new_bill_screen.dart';
+import '../core/strings.dart';
 
 /// Take the money and finish the sale in one step.
 class PayScreen extends StatefulWidget {
@@ -47,7 +48,7 @@ class _PayScreenState extends State<PayScreen> {
     final scope = scopeOf(session.api);
     _shopName = session.business?.name ?? '';
     try {
-      final b = await session.api.item('Business');
+      final b = await _shopDetails(session.api);
       final upi = '${b['upi_id'] ?? ''}'.trim();
       final name = '${b['name'] ?? _shopName}';
       session.cache
@@ -68,6 +69,17 @@ class _PayScreenState extends State<PayScreen> {
           _shopName = saved.name ?? _shopName;
         });
       }
+    }
+  }
+
+  /// The slim shop read (no bank details). Servers from before it existed
+  /// answer 404, so fall back to the full read there.
+  Future<Map<String, dynamic>> _shopDetails(ApiClient api) async {
+    try {
+      return await api.item('Business:counter');
+    } on ApiException catch (e) {
+      if (e.status == 404) return api.item('Business');
+      rethrow;
     }
   }
 
@@ -95,13 +107,19 @@ class _PayScreenState extends State<PayScreen> {
     _requestId ??= const Uuid().v4();
     // A new payment method after a failed try is a new request body, but
     // keeps the same id so the server still sees one sale.
+    final session = SessionScope.read(context);
+    final shiftId = _body?['shift_id'] ?? session.shift.id;
     _body = {
       ...(_body ?? widget.draft.payload()),
       'pos_request_id': _requestId,
       'payment_date': _body?['payment_date'] ?? today(),
       'method': _method,
+      // The sale counts in the cashier's open shift; kept with the sale if
+      // it waits on the phone, and ignored by the server once that shift
+      // is closed.
+      'shift_id': ?shiftId,
     };
-    final api = SessionScope.read(context).api;
+    final api = session.api;
     final nav = Navigator.of(context);
     try {
       final data = await api.task('Invoice', 'checkout', _body!);
@@ -129,7 +147,9 @@ class _PayScreenState extends State<PayScreen> {
         setState(() {
           _canSaveOffline = e.isNetwork;
           _error = e.isNetwork
-              ? 'No internet right now. Try again, or keep this sale on the phone and it will be sent by itself when the internet is back.'
+              ? t(
+                  'No internet right now. Try again, or keep this sale on the phone and it will be sent by itself when the internet is back.',
+                )
               : e.message;
         });
       }
@@ -170,7 +190,7 @@ class _PayScreenState extends State<PayScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = 'Could not save on this phone. Please try again.';
+          _error = t('Could not save on this phone. Please try again.');
         });
       }
       return;
@@ -236,7 +256,7 @@ class _PayScreenState extends State<PayScreen> {
     final total = widget.draft.cart.total;
     final tax = widget.draft.cart.tax;
     return Scaffold(
-      appBar: AppBar(title: const Text('Payment')),
+      appBar: AppBar(title: Text(t('Payment'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
@@ -257,24 +277,24 @@ class _PayScreenState extends State<PayScreen> {
                 ),
                 if (tax > 0)
                   Text(
-                    'Includes about ${inr(tax)} GST',
+                    t('Includes about {amount} GST', {'amount': inr(tax)}),
                     style: const TextStyle(color: AppColors.muted),
                   ),
               ],
             ),
           ),
           const SizedBox(height: 24),
-          const Text(
-            'How is the customer paying?',
+          Text(
+            t('How is the customer paying?'),
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              for (final (key, label, icon) in const [
-                ('cash', 'Cash', Icons.payments_outlined),
-                ('upi', 'UPI', Icons.qr_code_2_rounded),
-                ('card', 'Card', Icons.credit_card_rounded),
+              for (final (key, label, icon) in [
+                ('cash', t('Cash'), Icons.payments_outlined),
+                ('upi', t('UPI'), Icons.qr_code_2_rounded),
+                ('card', t('Card'), Icons.credit_card_rounded),
               ])
                 Expanded(
                   child: Padding(
@@ -295,9 +315,11 @@ class _PayScreenState extends State<PayScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: _upiId == null
-                    ? const Text(
-                        'Add your shop UPI ID on the web app (Settings > Business) to show a QR here. '
-                        'You can still take UPI and tap Complete sale.',
+                    ? Text(
+                        t(
+                          'Add your shop UPI ID on the web app (Settings > Business) to show a QR here. '
+                          'You can still take UPI and tap Complete sale.',
+                        ),
                         style: TextStyle(color: AppColors.muted),
                       )
                     : Column(
@@ -309,7 +331,10 @@ class _PayScreenState extends State<PayScreen> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'Scan with any UPI app to pay ${inr(total)}',
+                            t('Scan with any UPI app to pay {amount}', {
+                              'amount': inr(total),
+                            }),
+
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           Text(
@@ -340,7 +365,7 @@ class _PayScreenState extends State<PayScreen> {
                 key: const Key('save-offline'),
                 onPressed: _busy ? null : _saveOffline,
                 icon: const Icon(Icons.cloud_upload_outlined),
-                label: const Text('Keep on phone, send later'),
+                label: Text(t('Keep on phone, send later')),
               ),
             ],
           ],
@@ -363,13 +388,15 @@ class _PayScreenState extends State<PayScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : Text('Complete sale · ${inr(total)}'),
+                    : Text(
+                        t('Complete sale · {amount}', {'amount': inr(total)}),
+                      ),
               ),
               if (widget.draft.client != null) ...[
                 const SizedBox(height: 6),
                 TextButton(
                   onPressed: _busy ? null : _payLater,
-                  child: const Text('Customer will pay later'),
+                  child: Text(t('Customer will pay later')),
                 ),
               ],
             ],

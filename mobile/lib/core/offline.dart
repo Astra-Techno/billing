@@ -214,14 +214,20 @@ class OfflineCache {
 
   String _k(String what, String scope) => '${what}_${scope.hashCode}';
 
+  /// Saves the items. [cursor] is the server time of the last sync and
+  /// [fullAt] when the whole list was last fetched (see syncCatalogue).
   Future<void> saveCatalogue(
     String scope,
     List<Map<String, dynamic>> products,
-    int? locationId,
-  ) => store.write(_k('catalogue', scope), {
+    int? locationId, {
+    String? cursor,
+    DateTime? fullAt,
+  }) => store.write(_k('catalogue', scope), {
     'scope': scope,
     'saved_at': DateTime.now().toIso8601String(),
     'location_id': locationId,
+    'cursor': ?cursor,
+    'full_at': ?fullAt?.toIso8601String(),
     'products': [
       for (final p in products)
         {
@@ -232,7 +238,13 @@ class OfflineCache {
   });
 
   Future<
-    ({List<Map<String, dynamic>> products, int? locationId, DateTime savedAt})?
+    ({
+      List<Map<String, dynamic>> products,
+      int? locationId,
+      DateTime savedAt,
+      String? cursor,
+      DateTime? fullAt,
+    })?
   >
   loadCatalogue(String scope) async {
     final raw = await store.read(_k('catalogue', scope));
@@ -244,6 +256,8 @@ class OfflineCache {
           .toList(),
       locationId: int.tryParse('${raw['location_id'] ?? ''}'),
       savedAt: DateTime.tryParse('${raw['saved_at']}') ?? DateTime.now(),
+      cursor: raw['cursor'] as String?,
+      fullAt: DateTime.tryParse('${raw['full_at'] ?? ''}'),
     );
   }
 

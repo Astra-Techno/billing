@@ -32,6 +32,10 @@ class Invoice extends Task
         $this->requirePermission('invoices', 'create');
         $locationId = (int)(Auth::counterLocationId() ?: ($input['location_id'] ?? InventoryStock::defaultLocation($businessId)));
         $shiftId = !empty($input['shift_id']) ? (int)$input['shift_id'] : null;
+        // From the phone (no paired counter) a shift counts only while it is
+        // this cashier's own open phone shift; otherwise the sale still goes
+        // through, outside any shift.
+        if (!Auth::deviceId() && $shiftId) $shiftId = CashierShift::openPhoneShiftId($businessId, $this->userId(), $input['shift_id']);
         if (Auth::deviceId() && !$shiftId) {
             $openShift = DB::selectOne("SELECT id FROM cashier_shifts WHERE business_id=? AND device_id=? AND cashier_user_id=? AND status='open' LIMIT 1", [$businessId,Auth::deviceId(),$this->userId()]);
             if (!$openShift) $this->fail('Open your cashier shift before billing.', 409);
@@ -68,7 +72,7 @@ class Invoice extends Task
             'device_id'     => Auth::deviceId(),
             'pos_request_id'=> !empty($input['pos_request_id']) ? strtolower(trim($input['pos_request_id'])) : null,
             'shift_id'      => $shiftId,
-            'cashier_user_id'=> Auth::deviceId() ? $this->userId() : null,
+            'cashier_user_id'=> (Auth::deviceId() || $shiftId) ? $this->userId() : null,
             'location_gstin'   => $locGstin,
             'location_state_id'=> $locStateId,
             'created_by'    => $this->userId(),

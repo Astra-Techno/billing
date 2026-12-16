@@ -150,7 +150,7 @@ onMounted(load)
 
         <button v-if="!['converted','declined'].includes(quote.status)" @click="openConvertConfirm" :disabled="!!acting" class="flex-1 min-w-[120px] btn bg-emerald-600 text-white hover:bg-emerald-700 shadow-soft flex flex-col items-center justify-center h-20 gap-1 rounded-[1.5rem]">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-          <span class="text-xs">Convert to Bill</span>
+          <span class="text-xs">Convert to invoice</span>
         </button>
 
         <button v-if="quote.status === 'sent'" @click="act('accept', 'accept')" :disabled="!!acting" class="flex-1 min-w-[80px] btn bg-emerald-50 text-emerald-700 border border-emerald-100 hover:bg-emerald-100 shadow-soft flex flex-col items-center justify-center h-20 gap-1 rounded-[1.5rem]">
@@ -192,7 +192,7 @@ onMounted(load)
         <!-- From / To -->
         <div class="grid sm:grid-cols-2 gap-4 p-5 border-b border-gray-100">
           <div>
-            <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Client</p>
+            <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Customer</p>
             <p class="font-semibold text-gray-900">{{ quote.client_name }}</p>
             <p v-if="quote.client_company" class="text-sm text-gray-600">{{ quote.client_company }}</p>
             <p v-if="quote.client_gstin"   class="text-xs text-gray-400 mt-0.5">GSTIN: {{ quote.client_gstin }}</p>
@@ -268,10 +268,10 @@ onMounted(load)
         <div class="w-16 h-16 rounded-full bg-primary-50 text-primary-600 flex items-center justify-center mx-auto mb-2">
            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
         </div>
-        <h3 class="text-xl font-extrabold text-gray-900">Convert to Bill?</h3>
+        <h3 class="text-xl font-extrabold text-gray-900">Convert to invoice?</h3>
         <p class="text-sm text-gray-500">This will create a new bill from this quotation. The quotation will be marked as Converted.</p>
         <div class="text-left">
-          <label class="label">Bill due date</label>
+          <label class="label">Invoice due date</label>
           <input v-model="convertDueDate" type="date" class="input w-full" required />
         </div>
         <p v-if="error" class="text-sm text-red-600">{{ error }}</p>

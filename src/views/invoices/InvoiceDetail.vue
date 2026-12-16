@@ -134,6 +134,18 @@ async function deleteInvoice() {
 
 const canDeleteInvoice = computed(() => can('invoices.delete'))
 
+// Phone action bar
+const phoneMoreOpen = ref(false)
+function phoneMore(action) {
+  phoneMoreOpen.value = false
+  action()
+}
+function markSentAndShare() {
+  // Open WhatsApp inside the tap itself, so phone browsers don't block it
+  shareWhatsApp()
+  markSent()
+}
+
 const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
 const isAndroid = /Android/i.test(navigator.userAgent)
 const isIPhone = /iPhone|iPad|iPod/i.test(navigator.userAgent)
@@ -390,17 +402,17 @@ onUnmounted(() => document.removeEventListener('click', closeActionMenus))
 </script>
 
 <template>
-  <div class="inv-detail-page gpay-screen px-4 py-4 lg:px-6 lg:py-6 max-w-4xl lg:mx-auto space-y-4 pt-2 sm:pt-4 pb-24">
+  <div class="inv-detail-page gpay-screen px-4 py-4 lg:px-6 lg:py-6 max-w-4xl lg:mx-auto space-y-4 pt-2 sm:pt-4 pb-44 lg:pb-24">
 
     <!-- Sticky Header: Invozen mockup style on mobile -->
-    <div v-if="invoice" class="lg:hidden sticky top-0 z-30 bg-[#1a56db] text-white flex items-center justify-between gap-3 px-4 py-3 shrink-0 shadow-sm -mx-4 -mt-4 mb-4">
+    <div v-if="invoice" class="lg:hidden sticky top-0 z-30 bg-primary-600 text-white flex items-center justify-between gap-3 px-4 py-3 shrink-0 shadow-sm -mx-4 -mt-4 mb-4">
       <div class="flex items-center gap-3">
-        <button type="button" @click="router.back()" class="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-white">
+        <button type="button" @click="router.back()" aria-label="Back" class="w-11 h-11 -ml-1.5 flex items-center justify-center rounded-xl bg-white/10 text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
         </button>
-        <span class="text-base font-semibold">Invoice Preview</span>
+        <span class="text-base font-semibold">{{ invoice.number ? 'Invoice ' + invoice.number : 'Draft invoice' }}</span>
       </div>
-      <RouterLink v-if="can('invoices.edit')" :to="`/invoices/${invoice.id}/edit`" class="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-white">
+      <RouterLink v-if="can('invoices.edit')" :to="`/invoices/${invoice.id}/edit`" aria-label="Edit invoice" class="w-11 h-11 -mr-1.5 flex items-center justify-center rounded-xl bg-white/10 text-white">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
       </RouterLink>
     </div>
@@ -533,21 +545,6 @@ onUnmounted(() => document.removeEventListener('click', closeActionMenus))
               </div>
             </div>
           </div>
-        </div>
-      </div>
-
-      <!-- Mobile summary (unchanged layout, toned down) -->
-      <div class="lg:hidden bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 mb-1">
-              <span class="text-xs text-gray-500">{{ invoice.number || 'DRAFT · Number pending' }}</span>
-              <span :class="statusBadge(invoice.status)" class="px-2 py-0.5 text-[11px] font-semibold rounded-md">{{ statusLabel(invoice.status) }}</span>
-            </div>
-            <p class="font-semibold text-gray-900 truncate">{{ invoice.client_name }}</p>
-            <p class="text-xs text-gray-500 mt-1">Due {{ fmtDateShort(invoice.due_date) }}</p>
-          </div>
-          <p class="text-lg font-bold text-gray-900 tabular-nums shrink-0">{{ inr(invoice.total) }}</p>
         </div>
       </div>
 
@@ -799,25 +796,67 @@ onUnmounted(() => document.removeEventListener('click', closeActionMenus))
 
     </template>
 
-    <!-- Mobile Floating Circular Action Buttons -->
-    <div v-if="invoice && invoice.status !== 'cancelled'" class="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-gray-900/90 backdrop-blur-md px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-4 border border-white/10">
-      <button @click="printInvoice" class="w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/20 transition active:scale-95" title="Print Invoice">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+    <!-- Phone action bar: the next step is the big button, the rest are labelled -->
+    <div v-if="invoice && invoice.status !== 'cancelled'"
+      class="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-gray-200 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] space-y-2 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+      <button v-if="invoice.status === 'draft'" type="button" @click="markSentAndShare" :disabled="acting"
+        class="w-full min-h-[48px] rounded-xl bg-emerald-600 text-white font-semibold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition disabled:opacity-60">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.1 13.8c-.2.6-1.3 1.2-1.8 1.3-.5.1-1 .1-3.4-.9-2.9-1.2-4.7-4.2-4.8-4.4-.1-.2-1.1-1.6-1.1-3s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .5 0 .7.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.9 1.4 1.9 2.3 1.3 1.1 2.4 1.5 2.7 1.7.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>
+        {{ acting ? 'Sending…' : 'Mark as sent and share' }}
       </button>
-      <button @click="printThermal58" class="w-10 h-10 rounded-full bg-white/15 text-white text-xs font-bold flex items-center justify-center hover:bg-white/20 transition active:scale-95" title="Print 58mm SC588 receipt">58</button>
-      <button v-if="isDesktop || isMobile || hasWebSerial" @click="printBluetooth" :disabled="bluetoothPrintBusy" class="w-10 h-10 rounded-full bg-white/15 text-white text-xs font-bold flex items-center justify-center hover:bg-white/20 transition active:scale-95" :title="isAndroid ? 'Print via Android Bluetooth print service' : 'Print to paired PSF588'">BT</button>
-      <button @click="printDeliveryChallan" class="w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/20 transition active:scale-95" title="DC Print">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      <button v-else-if="['sent','partial','overdue'].includes(invoice.status)" type="button" @click="showPayModal = true"
+        class="w-full min-h-[48px] rounded-xl bg-primary-600 text-white font-semibold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18v10H3zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg>
+        Record payment
       </button>
-      <button @click="shareWhatsApp" class="w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/20 transition active:scale-95" title="Share via WhatsApp">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.137.565 4.147 1.554 5.887L0 24l6.305-1.524A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.006-1.375l-.359-.214-3.735.902.948-3.632-.234-.373A9.818 9.818 0 1112 21.818z"/></svg>
+      <button v-else-if="invoice.status === 'paid'" type="button" @click="shareWhatsApp"
+        class="w-full min-h-[48px] rounded-xl bg-emerald-600 text-white font-semibold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition">
+        Share receipt on WhatsApp
       </button>
-      <RouterLink v-if="can('invoices.edit')" :to="`/invoices/${invoice.id}/edit`" class="w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/20 transition active:scale-95" title="Edit Invoice">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-      </RouterLink>
-      <button v-if="canDeleteInvoice" @click="showDeleteModal = true" class="w-10 h-10 rounded-full bg-red-500/80 text-white flex items-center justify-center hover:bg-red-500 transition active:scale-95" title="Delete Invoice">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-      </button>
+      <div class="grid grid-cols-3 gap-2">
+        <button v-if="invoice.status !== 'draft' && invoice.status !== 'paid'" type="button" @click="shareWhatsApp"
+          class="min-h-[44px] rounded-xl border border-gray-200 text-sm font-semibold text-gray-800 flex items-center justify-center gap-1.5 active:bg-gray-50">
+          <svg class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2z"/></svg>
+          Remind
+        </button>
+        <button v-else-if="invoice.status === 'paid'" type="button" @click="downloadPdf()"
+          class="min-h-[44px] rounded-xl border border-gray-200 text-sm font-semibold text-gray-800 flex items-center justify-center gap-1.5 active:bg-gray-50">
+          PDF
+        </button>
+        <RouterLink v-else-if="can('invoices.edit')" :to="`/invoices/${invoice.id}/edit`"
+          class="min-h-[44px] rounded-xl border border-gray-200 text-sm font-semibold text-gray-800 flex items-center justify-center gap-1.5 active:bg-gray-50">
+          Edit
+        </RouterLink>
+        <span v-else></span>
+        <button type="button" @click="printInvoice"
+          class="min-h-[44px] rounded-xl border border-gray-200 text-sm font-semibold text-gray-800 flex items-center justify-center gap-1.5 active:bg-gray-50">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Print
+        </button>
+        <button type="button" @click="phoneMoreOpen = true" aria-haspopup="dialog"
+          class="min-h-[44px] rounded-xl border border-gray-200 text-sm font-semibold text-gray-800 flex items-center justify-center gap-1.5 active:bg-gray-50">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+          More
+        </button>
+      </div>
+    </div>
+
+    <!-- Phone "More" sheet -->
+    <div v-if="phoneMoreOpen && invoice" class="lg:hidden fixed inset-0 z-50 flex items-end bg-black/40" @click.self="phoneMoreOpen = false">
+      <div role="dialog" aria-modal="true" aria-label="More actions" class="w-full bg-white rounded-t-2xl px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-1">
+        <div class="w-10 h-1 rounded-full bg-gray-300 mx-auto mb-3"></div>
+        <button type="button" class="phone-sheet-item" @click="phoneMore(printThermal58)">Print 58mm receipt</button>
+        <button v-if="isDesktop || isMobile || hasWebSerial" type="button" class="phone-sheet-item" :disabled="bluetoothPrintBusy" @click="phoneMore(printBluetooth)">
+          {{ bluetoothPrintBusy ? 'Preparing Bluetooth print…' : 'Print on Bluetooth printer' }}
+        </button>
+        <button type="button" class="phone-sheet-item" @click="phoneMore(printDeliveryChallan)">Print delivery challan (no prices)</button>
+        <button type="button" class="phone-sheet-item" @click="phoneMore(() => downloadPdf())">Share PDF</button>
+        <RouterLink v-if="can('invoices.edit') && invoice.status !== 'draft'" :to="`/invoices/${invoice.id}/edit`" class="phone-sheet-item" @click="phoneMoreOpen = false">Edit invoice</RouterLink>
+        <RouterLink v-if="invoice.status === 'paid' || invoice.status === 'partial'" :to="`/credit-notes/new?from_invoice=${invoice.id}`" class="phone-sheet-item" @click="phoneMoreOpen = false">Issue credit note</RouterLink>
+        <button v-if="invoice.status !== 'paid' && invoice.status !== 'draft'" type="button" class="phone-sheet-item text-red-600" @click="phoneMore(() => showCancelModal = true)">Cancel invoice</button>
+        <button v-if="canDeleteInvoice" type="button" class="phone-sheet-item text-red-600" @click="phoneMore(() => showDeleteModal = true)">Delete invoice</button>
+        <button type="button" class="phone-sheet-item justify-center font-semibold text-gray-600 mt-1" @click="phoneMoreOpen = false">Close</button>
+      </div>
     </div>
 
     <!-- Record Payment Modal -->
@@ -1051,7 +1090,7 @@ onUnmounted(() => document.removeEventListener('click', closeActionMenus))
         <div class="w-12 h-12 rounded-full bg-danger-50 flex items-center justify-center mx-auto mb-4">
           <svg class="w-6 h-6 text-danger-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </div>
-        <h3 class="font-semibold text-gray-800 mb-2">Cancel Bill?</h3>
+        <h3 class="font-semibold text-gray-800 mb-2">Cancel this invoice?</h3>
         <p class="text-sm text-gray-500 mb-5">This cannot be undone. The bill will be marked as cancelled.</p>
         <div class="flex gap-3">
           <button @click="showCancelModal = false" class="btn-outline flex-1">Keep It</button>
@@ -1079,6 +1118,21 @@ onUnmounted(() => document.removeEventListener('click', closeActionMenus))
 </template>
 
 <style scoped>
+.phone-sheet-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+  color: #111827;
+}
+.phone-sheet-item.text-red-600 { color: #dc2626; }
+.phone-sheet-item:active { background: #f3f4f6; }
+.phone-sheet-item:disabled { opacity: 0.6; }
 .inv-detail-shell {
   position: relative;
   overflow: visible;
