@@ -5,6 +5,7 @@ namespace App\Task;
 use App\Base\Task;
 use App\Core\DB;
 use App\Core\Auth as AuthCore;
+use App\Core\LoginThrottle;
 use App\Tables\User;
 use App\Tables\BusinessUser;
 
@@ -53,7 +54,20 @@ class Invite extends Task
             );
 
             if ($existingUser) {
-                // User exists — just join the business
+                // User exists: they join only after proving it is them, since
+                // accepting signs them in. Anyone holding the link (including
+                // whoever made it) could otherwise take over the account.
+                $ip   = \App\Core\RequestHolder::ip() ?: (string)($_SERVER['REMOTE_ADDR'] ?? '');
+                $wait = LoginThrottle::retryAfter((string)$inv->email, $ip);
+                if ($wait > 0) {
+                    $minutes = (int)ceil($wait / 60);
+                    $this->fail("Too many failed attempts. Please try again in {$minutes} minute" . ($minutes === 1 ? '' : 's') . '.', 429);
+                }
+                if (!self::passwordMatches($existingUser, $input)) {
+                    LoginThrottle::recordFailure((string)$inv->email, $ip);
+                    $this->fail('You already have an account. Enter its password to join.', 403);
+                }
+                LoginThrottle::clear((string)$inv->email, $ip);
                 $user = $existingUser;
             } else {
                 // New user — require name + password
@@ -103,7 +117,7 @@ class Invite extends Task
             );
 
             // Create scoped token
-            $token = AuthCore::createToken((int)$user->id, 'web', (int)$inv->business_id);
+            $token = AuthCore::createToken((int)$user->id, AuthCore::deviceName($input['device_name'] ?? null), (int)$inv->business_id);
 
             // Load all businesses for this user
             $businesses = DB::select(
@@ -134,6 +148,14 @@ class Invite extends Task
                 'business_id' => (int)$inv->business_id,
             ], "Welcome! You've joined {$business->name}.");
         });
+    }
+
+    /** True when [input] carries the existing account's own password. */
+    public static function passwordMatches(object $user, array $input): bool
+    {
+        $password = $input['password'] ?? null;
+        return is_string($password) && $password !== ''
+            && password_verify($password, (string)($user->password ?? ''));
     }
 
     // ── Private ───────────────────────────────────────────────────────────────

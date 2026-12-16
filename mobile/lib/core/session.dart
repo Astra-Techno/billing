@@ -80,6 +80,9 @@ class Session extends ChangeNotifier {
 
   bool ready = false;
   String userName = '';
+
+  /// True for the platform's own admins, who see the Admin pages.
+  bool superAdmin = false;
   List<Business> businesses = [];
 
   bool get signedIn => api.token != null;
@@ -101,6 +104,7 @@ class Session extends ChangeNotifier {
   static const _kBusiness = 'business_id';
   static const _kUser = 'user_name';
   static const _kBusinesses = 'businesses';
+  static const _kSuperAdmin = 'super_admin';
 
   Future<void> restore() async {
     await loadLanguage();
@@ -110,6 +114,7 @@ class Session extends ChangeNotifier {
     api.token = await _secure.read(key: _kToken);
     api.businessId = prefs.getInt(_kBusiness);
     userName = prefs.getString(_kUser) ?? '';
+    superAdmin = prefs.getBool(_kSuperAdmin) ?? false;
     final raw = prefs.getString(_kBusinesses);
     if (raw != null) {
       try {
@@ -135,15 +140,99 @@ class Session extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
-    api.baseUrl = url.trim().isEmpty ? defaultApiUrl : url.trim();
-    api.token = null;
-    api.businessId = null;
+    _useServer(url);
     final body = await api.post('login', {
       'email': email.trim(),
       'password': password,
       'device_name': await phoneName(),
     });
+    await _start(body['data']);
+  }
+
+  /// Makes a new account with its first shop, and signs in to it.
+  Future<void> register({
+    required String url,
+    required Map<String, dynamic> fields,
+  }) async {
+    _useServer(url);
+    final body = await api.post('register', {
+      ...fields,
+      'device_name': await phoneName(),
+    });
+    await _start(body['data']);
+  }
+
+  /// What an invite link is for: the shop, the role and the email it was
+  /// sent to, and whether that email already has an account.
+  Future<Map<String, dynamic>> checkInvite({
+    required String url,
+    required String token,
+  }) async {
+    _useServer(url);
+    final body = await api.post('guest-task/Invite/check', {'token': token});
     final data = body['data'];
+    return data is Map<String, dynamic> ? data : {};
+  }
+
+  /// Joins the invite's shop and signs in. An existing account sends its
+  /// password; a new one sends name, mobile and a new password.
+  Future<void> acceptInvite({
+    required String url,
+    required String token,
+    required Map<String, dynamic> fields,
+  }) async {
+    _useServer(url);
+    final body = await api.post('guest-task/Invite/accept', {
+      ...fields,
+      'token': token,
+      'device_name': await phoneName(),
+    });
+    await _start(body['data']);
+  }
+
+  /// Opens another shop under this account and switches to it.
+  Future<void> addShop(Map<String, dynamic> fields) async {
+    final data = await api.task('Business', 'setup', fields);
+    final id = int.tryParse('${data['business_id'] ?? ''}');
+    if (id == null) {
+      throw ApiException(t('The shop was not created. Please try again.'));
+    }
+    businesses = [
+      ...businesses,
+      Business(
+        id: id,
+        name: '${data['name'] ?? fields['name']}',
+        role: 'owner',
+      ),
+    ];
+    await chooseBusiness(id);
+  }
+
+  /// Keeps the name shown in the app in step after the profile changes.
+  Future<void> rename(String name) async {
+    userName = name;
+    await _save();
+    notifyListeners();
+  }
+
+  /// Keeps the shop's name in step after its details change.
+  Future<void> renameShop(String name) async {
+    final id = api.businessId;
+    businesses = [
+      for (final b in businesses)
+        b.id == id ? Business(id: b.id, name: name, role: b.role) : b,
+    ];
+    await _save();
+    notifyListeners();
+  }
+
+  void _useServer(String url) {
+    api.baseUrl = url.trim().isEmpty ? defaultApiUrl : url.trim();
+    api.token = null;
+    api.businessId = null;
+  }
+
+  Future<void> _start(Object? data) async {
     if (data is! Map<String, dynamic> || data['token'] == null) {
       throw ApiException(
         t('Sign in did not return a session. Please try again.'),
@@ -153,6 +242,7 @@ class Session extends ChangeNotifier {
         ? data['user'] as Map<String, dynamic>
         : const {};
     userName = '${user['name'] ?? ''}';
+    superAdmin = '${user['is_super_admin'] ?? 0}' == '1';
     businesses =
         (data['businesses'] is List ? data['businesses'] as List : const [])
             .whereType<Map<String, dynamic>>()
@@ -196,6 +286,7 @@ class Session extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kUrl, api.baseUrl);
     await prefs.setString(_kUser, userName);
+    await prefs.setBool(_kSuperAdmin, superAdmin);
     await prefs.setString(
       _kBusinesses,
       jsonEncode(businesses.map((b) => b.toJson()).toList()),
@@ -215,8 +306,10 @@ class Session extends ChangeNotifier {
     api.businessId = null;
     offline.useScope(scopeOf(api));
     businesses = [];
+    superAdmin = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kBusiness);
+    await prefs.remove(_kSuperAdmin);
     await prefs.remove(_kBusinesses);
     await _secure.delete(key: _kToken);
     notifyListeners();

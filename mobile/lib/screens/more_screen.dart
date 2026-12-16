@@ -4,7 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'admin.dart';
 import 'business_picker.dart';
+import 'office/settings.dart';
 import 'devices_screen.dart';
 import 'office/office_menu.dart';
 import 'printer_screen.dart';
@@ -84,27 +86,60 @@ class MoreScreen extends StatelessWidget {
           Card(
             child: Column(
               children: [
-                if (session.businesses.length > 1)
+                ListTile(
+                  key: const Key('more-settings'),
+                  leading: const Icon(
+                    Icons.settings_outlined,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(t('Settings')),
+                  subtitle: Text(
+                    t('Shop details, team, counters and your password'),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                  ),
+                ),
+                if (session.superAdmin)
                   ListTile(
+                    key: const Key('more-admin'),
                     leading: const Icon(
-                      Icons.storefront_outlined,
+                      Icons.admin_panel_settings_outlined,
                       color: AppColors.primary,
                     ),
-                    title: Text(t('Switch shop')),
+                    title: Text(t('Admin')),
+                    subtitle: Text(t('Every shop, user and desktop licence')),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const BusinessPicker(inSheet: true),
-                      ),
+                      MaterialPageRoute(builder: (_) => const AdminScreen()),
                     ),
                   ),
+                ListTile(
+                  key: const Key('more-switch-shop'),
+                  leading: const Icon(
+                    Icons.storefront_outlined,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(
+                    session.businesses.length > 1
+                        ? t('Switch shop')
+                        : t('Add a shop'),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const BusinessPicker(inSheet: true),
+                    ),
+                  ),
+                ),
                 ListTile(
                   leading: const Icon(
                     Icons.open_in_browser_rounded,
                     color: AppColors.primary,
                   ),
                   title: Text(t('Open the full web app')),
-                  subtitle: Text(t('Reports, GST returns, settings and more')),
+                  subtitle: Text(t('Logo, print layouts and e-way bills')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => launchUrl(
                     webAppFor(session.api.baseUrl),

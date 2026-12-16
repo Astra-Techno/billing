@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
+import 'account.dart';
 import '../core/session.dart';
 import '../main.dart';
 import '../theme.dart';
@@ -54,6 +55,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  void _open(Widget screen) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
@@ -182,6 +187,22 @@ class _LoginScreenState extends State<LoginScreen> {
                   : Text(t('Sign in')),
             ),
             const SizedBox(height: 12),
+            OutlinedButton(
+              key: const Key('login-register'),
+              onPressed: _busy
+                  ? null
+                  : () => _open(RegisterScreen(url: _url.text)),
+              child: Text(t('New here? Create an account')),
+            ),
+            Center(
+              child: TextButton(
+                key: const Key('login-invite'),
+                onPressed: _busy
+                    ? null
+                    : () => _open(JoinInviteScreen(url: _url.text)),
+                child: Text(t('I have an invite link')),
+              ),
+            ),
             Center(
               child: TextButton(
                 onPressed: () => setState(() {
