@@ -79,6 +79,7 @@ Future<OfficeServer> pumpOffice(
   WidgetTester tester,
   Widget screen, {
   OfficeServer? server,
+  String? role,
 }) async {
   SharedPreferences.setMockInitialValues({});
   FlutterSecureStorage.setMockInitialValues({});
@@ -99,6 +100,9 @@ Future<OfficeServer> pumpOffice(
     store: MemoryStore(),
     printerPort: FakePrinterPort(),
   );
+  if (role != null) {
+    session.businesses = [Business(id: 5, name: 'Shop', role: role)];
+  }
   await tester.pumpWidget(
     SessionScope(
       session: session,

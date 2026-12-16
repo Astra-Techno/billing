@@ -34,6 +34,10 @@ class DocStatus extends StatelessWidget {
       'partial' => (t('Part paid'), AppColors.warn, AppColors.warnSoft),
       'paid' => (t('Paid'), AppColors.success, AppColors.successSoft),
       'received' => (t('Received'), AppColors.success, AppColors.successSoft),
+      'unpaid' => (t('Not paid'), AppColors.warn, AppColors.warnSoft),
+      'pending' => (t('Waiting'), AppColors.warn, AppColors.warnSoft),
+      'approved' => (t('Approved'), AppColors.success, AppColors.successSoft),
+      'rejected' => (t('Rejected'), AppColors.danger, AppColors.dangerSoft),
       _ => (status, AppColors.muted, grey),
     };
   }

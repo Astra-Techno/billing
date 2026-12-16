@@ -4,12 +4,17 @@ import '../../core/strings.dart';
 import '../../theme.dart';
 import 'challans.dart';
 import 'credit_notes.dart';
+import 'expenses.dart';
+import 'gst_returns.dart';
 import 'products_screen.dart';
 import 'purchase_orders.dart';
 import 'purchase_returns.dart';
 import 'purchases.dart';
 import 'quotes.dart';
+import 'reports.dart';
+import 'staff.dart';
 import 'stock_screen.dart';
+import 'timesheets.dart';
 
 /// One way into an office page from More.
 class OfficeLink {
@@ -73,6 +78,46 @@ List<(String Function(), List<OfficeLink>)> officeGroups() => [
         () => t('Purchase returns'),
         () => t('Goods sent back to suppliers'),
         () => const PurchaseReturnsScreen(),
+      ),
+    ],
+  ),
+  (
+    () => t('Money and staff'),
+    [
+      OfficeLink(
+        'office-expenses',
+        Icons.receipt_outlined,
+        () => t('Expenses'),
+        () => t('Rent, bills and other money spent'),
+        () => const ExpensesScreen(),
+      ),
+      OfficeLink(
+        'office-staff',
+        Icons.badge_outlined,
+        () => t('Staff and salaries'),
+        () => t('People you pay and each month\'s salaries'),
+        () => const StaffScreen(),
+      ),
+      OfficeLink(
+        'office-timesheets',
+        Icons.schedule_rounded,
+        () => t('Timesheets'),
+        () => t('Hours worked, and approving them'),
+        () => const TimesheetsScreen(),
+      ),
+      OfficeLink(
+        'office-reports',
+        Icons.insights_rounded,
+        () => t('Reports'),
+        () => t('Sales, expenses, money in and unpaid bills'),
+        () => const ReportsScreen(),
+      ),
+      OfficeLink(
+        'office-gst',
+        Icons.account_balance_outlined,
+        () => t('GST returns'),
+        () => t('Make the GSTR-1 file for the portal'),
+        () => const GstReturnsScreen(),
       ),
     ],
   ),
