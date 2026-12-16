@@ -22,6 +22,7 @@ class ReadAccess
     public const POLICY = [
         // Reference data any member needs to fill a bill
         'Business.entity'         => ['*'],
+        'Business.counter'        => ['*'],
         'Client.all'              => ['*'],
         'Client.list'             => ['*'],
         'Client.options'          => ['*'],
