@@ -253,6 +253,7 @@ const gstForm = ref({
 
 // EWB credentials
 const ewbForm           = ref({ ewb_username: '', ewb_password: '' })
+const ewbPasswordSaved  = ref(false)
 const ewbSaving         = ref(false)
 const ewbSuccess        = ref('')
 const ewbError          = ref('')
@@ -264,6 +265,8 @@ async function saveEwb() {
   ewbSaving.value  = true
   try {
     await task('Business', 'updateEwb', ewbForm.value)
+    ewbPasswordSaved.value = ewbForm.value.ewb_username ? (ewbPasswordSaved.value || !!ewbForm.value.ewb_password) : false
+    ewbForm.value.ewb_password = ''
     ewbSuccess.value = 'E-way Bill credentials saved.'
     setTimeout(() => { ewbSuccess.value = '' }, 3000)
   } catch (e) {
@@ -586,7 +589,8 @@ onMounted(async () => {
     invoiceForm.value.invoice_terms  = biz.invoice_terms  || ''
 
     ewbForm.value.ewb_username = biz.ewb_username || ''
-    ewbForm.value.ewb_password = biz.ewb_password ? '••••••••' : ''
+    ewbForm.value.ewb_password = ''
+    ewbPasswordSaved.value     = !!Number(biz.ewb_password_set)
 
     currentLogo.value = biz.logo || ''
     bizSlug.value     = biz.slug || ''
@@ -1331,7 +1335,7 @@ async function saveSequences() {
         <label class="form-label">EWB Portal Password</label>
         <div class="relative">
           <input v-model="ewbForm.ewb_password" :type="ewbPasswordVisible ? 'text' : 'password'"
-            class="form-input pr-10" placeholder="Your password" autocomplete="new-password" />
+            class="form-input pr-10" :placeholder="ewbPasswordSaved ? 'Saved. Leave blank to keep it' : 'Your password'" autocomplete="new-password" />
           <button type="button" @click="ewbPasswordVisible = !ewbPasswordVisible"
             class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <svg v-if="!ewbPasswordVisible" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

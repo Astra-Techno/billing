@@ -37,6 +37,7 @@ class Invoice extends Sql
             ->filterOptional('i.location_id = {filter.location_id}')
             ->filterOptional('i.location_gstin = {filter.location_gstin}')
             ->filterOptional('(i.number LIKE {filter.search} OR c.name LIKE {filter.search} OR c.company LIKE {filter.search} OR c.mobile LIKE {filter.search} OR c.gstin LIKE {filter.search} OR CAST(i.total AS CHAR) LIKE {filter.search})')
+            ->sortable(['i.created_at', 'i.issue_date', 'i.due_date', 'i.number', 'i.total', 'i.amount_due', 'i.status', 'client_name'], 'i.created_at')
             ->order('{sort_by}', '{sort_order}');
     }
 
@@ -85,7 +86,9 @@ class Invoice extends Sql
                 ii.total, ii.sort_order,
                 p.name AS product_name, p.type AS product_type
             ')
+            ->inner('invoices own ON own.id = ii.invoice_id')
             ->filter('ii.invoice_id = {invoice_id}')
+            ->filter('own.business_id = {business_id}')
             ->order('ii.sort_order', 'asc');
     }
 

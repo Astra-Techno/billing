@@ -26,6 +26,7 @@ class DeliveryChallan extends Sql
             ->filterOptional('d.challan_date >= {filter.from_date}')
             ->filterOptional('d.challan_date <= {filter.to_date}')
             ->filterOptional('(d.number LIKE {filter.search} OR c.name LIKE {filter.search} OR c.company LIKE {filter.search} OR c.mobile LIKE {filter.search} OR d.vehicle_no LIKE {filter.search} OR d.driver_name LIKE {filter.search} OR d.destination LIKE {filter.search})')
+            ->sortable(['d.created_at', 'd.challan_date', 'd.number', 'd.status', 'dc.created_at' => 'd.created_at', 'dc.challan_date' => 'd.challan_date', 'dc.number' => 'd.number'], 'd.created_at')
             ->order('{sort_by}', '{sort_order}');
     }
 
@@ -61,7 +62,9 @@ class DeliveryChallan extends Sql
                 di.quantity, di.sort_order,
                 p.name AS product_name, p.type AS product_type
             ')
+            ->inner('delivery_challans own ON own.id = di.dc_id')
             ->filter('di.dc_id = {dc_id}')
+            ->filter('own.business_id = {business_id}')
             ->order('di.sort_order', 'asc');
     }
 }

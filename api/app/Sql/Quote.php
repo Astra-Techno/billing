@@ -26,6 +26,7 @@ class Quote extends Sql
             ->filterOptional('q.issue_date >= {filter.from_date}')
             ->filterOptional('q.issue_date <= {filter.to_date}')
             ->filterOptional('(q.number LIKE {filter.search} OR c.name LIKE {filter.search} OR c.company LIKE {filter.search} OR c.mobile LIKE {filter.search} OR CAST(q.total AS CHAR) LIKE {filter.search})')
+            ->sortable(['q.created_at', 'q.issue_date', 'q.valid_until', 'q.number', 'q.total'], 'q.created_at')
             ->order('{sort_by}', '{sort_order}');
     }
 
@@ -61,7 +62,9 @@ class Quote extends Sql
                 qi.total, qi.sort_order,
                 p.name AS product_name
             ')
+            ->inner('quotes own ON own.id = qi.quote_id')
             ->filter('qi.quote_id = {quote_id}')
+            ->filter('own.business_id = {business_id}')
             ->order('qi.sort_order', 'asc');
     }
 }

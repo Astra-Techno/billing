@@ -255,10 +255,18 @@ class Business extends Task
         $this->requireRole(['owner', 'admin']);
 
         $business = BusinessTable::findOrFail($businessId);
-        $business->fill([
-            'ewb_username' => !empty($input['ewb_username']) ? trim($input['ewb_username']) : null,
-            'ewb_password' => !empty($input['ewb_password']) ? $input['ewb_password'] : null,
-        ]);
+        $username = !empty($input['ewb_username']) ? trim($input['ewb_username']) : null;
+        $password = (string)($input['ewb_password'] ?? '');
+
+        $fields = ['ewb_username' => $username];
+        if ($username === null) {
+            // Clearing the username removes the saved password too
+            $fields['ewb_password'] = null;
+        } elseif ($password !== '' && !preg_match('/^[•*]+$/u', $password)) {
+            // A blank or masked field keeps the saved password
+            $fields['ewb_password'] = \App\Core\SecretBox::seal($password);
+        }
+        $business->fill($fields);
         $business->save();
 
         return $this->success(null, 'E-way Bill credentials saved.');

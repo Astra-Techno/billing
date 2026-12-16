@@ -29,6 +29,7 @@ class Payment extends Sql
             ->filterOptional('p.payment_date >= {filter.from_date}')
             ->filterOptional('p.payment_date <= {filter.to_date}')
             ->filterOptional('(i.number LIKE {filter.search} OR c.name LIKE {filter.search})')
+            ->sortable(['p.payment_date', 'p.created_at', 'p.amount'], 'p.payment_date')
             ->order('{sort_by}', '{sort_order}');
     }
 }

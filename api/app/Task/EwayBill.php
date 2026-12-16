@@ -123,7 +123,7 @@ class EwayBill extends Task
         // Per-business NIC portal credentials
         $business = Business::find($businessId);
         $ewbUser  = $business->ewb_username ?? '';
-        $ewbPass  = $business->ewb_password ?? '';
+        $ewbPass  = (string)\App\Core\SecretBox::open($business->ewb_password ?? '');
         $gstin    = $business->gstin        ?? '';
 
         if ($gspUrl && $clientId && $clientSecret && $ewbUser && $ewbPass && $gstin) {

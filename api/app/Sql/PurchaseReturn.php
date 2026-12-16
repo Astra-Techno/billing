@@ -25,6 +25,7 @@ class PurchaseReturn extends Sql
             ->filterOptional('pi.location_id IN ({user_location_ids})')
             ->filterOptional('pr.status = {filter.status}')
             ->filterOptional('(pr.number LIKE {filter.search} OR pi.number LIKE {filter.search} OR c.name LIKE {filter.search})')
+            ->sortable(['pr.created_at', 'pr.return_date', 'pr.number', 'pr.total'], 'pr.created_at')
             ->order('{sort_by}', '{sort_order}');
     }
 
@@ -56,7 +57,9 @@ class PurchaseReturn extends Sql
                 pri.total, pri.batch_no, pri.expiry_date, pri.sort_order,
                 p.name AS product_name
             ')
+            ->inner('purchase_returns own ON own.id = pri.pr_id')
             ->filter('pri.pr_id = {pr_id}')
+            ->filter('own.business_id = {business_id}')
             ->order('pri.sort_order', 'asc');
     }
 }

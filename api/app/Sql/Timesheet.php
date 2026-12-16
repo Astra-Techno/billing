@@ -27,6 +27,7 @@ class Timesheet extends Sql
             ->filterOptional('t.work_date >= {filter.from_date}')
             ->filterOptional('t.work_date <= {filter.to_date}')
             ->filterOptional('(t.description LIKE {filter.search} OR t.project LIKE {filter.search} OR u.name LIKE {filter.search})')
+            ->sortable(['t.work_date', 't.created_at', 't.hours', 'user_name'], 't.work_date')
             ->order('{sort_by}', '{sort_order}');
     }
 

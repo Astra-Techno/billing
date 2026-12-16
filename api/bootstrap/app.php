@@ -47,9 +47,17 @@ $errorMiddleware->setDefaultErrorHandler(function ($request, \Throwable $e) use 
     // diagnostic codes, not valid HTTP response statuses.
     $status = is_numeric($status) ? (int)$status : 500;
     if ($status < 400 || $status > 599) $status = 500;
-    $payload = ['success' => false, 'message' => $e->getMessage()];
+    $debug   = ($_ENV['APP_DEBUG'] ?? 'false') === 'true';
+    $message = $e->getMessage();
+    // Unexpected errors (database, PHP) can carry table names or SQL text:
+    // log them and send a plain message unless debugging.
+    if ($status >= 500 && !$debug) {
+        error_log('[billing] ' . get_class($e) . ': ' . $message . ' in ' . $e->getFile() . ':' . $e->getLine());
+        $message = 'Something went wrong. Please try again.';
+    }
+    $payload = ['success' => false, 'message' => $message];
 
-    if (($_ENV['APP_DEBUG'] ?? 'false') === 'true') {
+    if ($debug) {
         $payload['file']  = $e->getFile();
         $payload['line']  = $e->getLine();
     }

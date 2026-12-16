@@ -21,6 +21,7 @@ class User extends Sql
             ->filter('u.active = 1')
             ->filterOptional('u.role = {filter.role}')
             ->filterOptional('u.name LIKE {filter.search} OR u.email LIKE {filter.search}')
+            ->sortable(['u.name', 'u.email', 'u.created_at'], 'u.created_at')
             ->order('{sort_by}', '{sort_order}');
     }
 
