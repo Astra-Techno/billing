@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
+import '../core/catalogue_sync.dart';
 import '../core/barcode.dart';
 import '../core/cart.dart';
 import '../core/format.dart';
@@ -71,7 +72,10 @@ class _NewBillScreenState extends State<NewBillScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  /// Loads the items. Normally only what changed since the last visit comes
+  /// from the server; [full] (pull to refresh, or a day since the last full
+  /// load) fetches every item again.
+  Future<void> _load({bool full = false}) async {
     final session = SessionScope.read(context);
     final api = session.api;
     final scope = scopeOf(api);
@@ -80,15 +84,26 @@ class _NewBillScreenState extends State<NewBillScreen> {
       _error = null;
     });
     try {
+      final saved = full
+          ? null
+          : await session.cache.loadCatalogue(scope).catchError((_) => null);
+      final recent =
+          saved != null &&
+          saved.cursor != null &&
+          saved.fullAt != null &&
+          DateTime.now().difference(saved.fullAt!) < const Duration(hours: 24);
       final results = await Future.wait<Object>([
-        api.all('Product'),
+        syncCatalogue(
+          api,
+          cached: recent ? saved.products : null,
+          since: recent ? saved.cursor : null,
+        ),
         api
             .task('Inventory', 'overview')
             .catchError((_) => <String, dynamic>{}),
       ]);
-      final products = (results[0] as List<Map<String, dynamic>>)
-          .where((p) => '${p['active'] ?? 1}' != '0')
-          .toList();
+      final sync = results[0] as CatalogueSync;
+      final products = sync.products;
       final overview = results[1] as Map<String, dynamic>;
       final locations = overview['locations'] is List
           ? overview['locations'] as List
@@ -100,7 +115,13 @@ class _NewBillScreenState extends State<NewBillScreen> {
               : null);
       // Keep a copy so the counter keeps working when the signal drops.
       session.cache
-          .saveCatalogue(scope, products, locationId ?? _locationId)
+          .saveCatalogue(
+            scope,
+            products,
+            locationId ?? _locationId,
+            cursor: sync.cursor,
+            fullAt: sync.full ? DateTime.now() : saved?.fullAt,
+          )
           .catchError((_) {});
       if (!mounted) return;
       setState(() {
@@ -343,7 +364,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
       );
     }
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => _load(full: true),
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         itemCount: items.length,

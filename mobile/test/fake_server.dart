@@ -15,6 +15,37 @@ class FakeServer {
   /// Dashboard:today (answers 404/403 to them).
   bool oldServer = false;
 
+  /// Items in the shop. all/Product sends the active ones.
+  final products = <Map<String, dynamic>>[
+    {
+      'id': 11,
+      'name': 'Ponni rice 5 kg',
+      'barcode': '8901234567890',
+      'price': 420,
+      'gst_rate': 5,
+      'price_includes_tax': 1,
+      'unit': 'Bag',
+      'active': 1,
+    },
+    {
+      'id': 12,
+      'name': 'Groundnut oil 1 L',
+      'price': 210,
+      'gst_rate': 5,
+      'price_includes_tax': 1,
+      'unit': 'Nos',
+      'active': 1,
+    },
+  ];
+
+  /// What list/Product:changes answers when asked with filter.since.
+  final changedSince = <Map<String, dynamic>>[];
+
+  /// The filter.since of each list/Product:changes call (null = full).
+  final sinces = <String?>[];
+
+  String serverTime = '2026-12-16 10:00:00';
+
   /// Sign-ins listed by task/Auth/sessions; endSession removes one.
   final sessions = <Map<String, dynamic>>[
     {
@@ -130,24 +161,21 @@ class FakeServer {
         ], total: 1);
       case 'all/Product':
         return _ok([
-          {
-            'id': 11,
-            'name': 'Ponni rice 5 kg',
-            'barcode': '8901234567890',
-            'price': 420,
-            'gst_rate': 5,
-            'price_includes_tax': 1,
-            'unit': 'Bag',
-          },
-          {
-            'id': 12,
-            'name': 'Groundnut oil 1 L',
-            'price': 210,
-            'gst_rate': 5,
-            'price_includes_tax': 1,
-            'unit': 'Nos',
-          },
+          for (final p in products)
+            if (p['active'] != 0) p,
         ]);
+      case 'list/Product:changes':
+        if (oldServer) return _notFound();
+        final since = req.url.queryParameters['filter.since'];
+        sinces.add(since);
+        final rows = since == null ? products : changedSince;
+        final limit =
+            int.tryParse(req.url.queryParameters['limit'] ?? '') ?? 50;
+        final page = int.tryParse(req.url.queryParameters['page'] ?? '') ?? 1;
+        return _ok([
+          for (final p in rows.skip((page - 1) * limit).take(limit))
+            {...p, 'server_time': serverTime},
+        ], total: rows.length);
       case 'task/Inventory/overview':
         return _ok({
           'defaultId': 3,

@@ -10,7 +10,7 @@ sign-in and endpoints as the web app, so the backend needs no change.
 | Sign in | Email and password; optional server address (defaults to the live server) | `POST /login` |
 | Choose shop | Shown only when the account has more than one business | `POST /switch-business` |
 | Home | Today's sales, money to collect, overdue count, quick actions, recent bills | `list/Dashboard:stats`, `list/Dashboard:today`, `list/Invoice` |
-| New bill | Search items or type a barcode, + and − steppers, walk-in or a saved customer | `all/Product`, `task/Inventory/overview`, `list/Client`, `task/Client/create` |
+| New bill | Search items or type a barcode, + and − steppers, walk-in or a saved customer | `list/Product:changes` (or `all/Product` on an older server), `task/Inventory/overview`, `list/Client`, `task/Client/create` |
 | Payment | Cash, UPI (shows a UPI QR when the shop has a UPI ID, read from `item/Business:counter`, which leaves out bank details) or card, then Complete sale. "Customer will pay later" saves an unpaid bill | `task/Invoice/checkout` with a retry-safe `pos_request_id`, or `task/Invoice/create` + `markSent` |
 | Sale complete | Share the bill PDF (WhatsApp or any app), view the bill, next bill | `GET /invoice/{id}/pdf` |
 | Bills | Filter by status (Unpaid covers sent, part paid and overdue), search, endless scroll | `list/Invoice` |
@@ -63,13 +63,12 @@ Needs Flutter 3.50 or newer. Release signing and the Play Store listing come in 
 | `item/Business:counter` | The shop's name, address, GSTIN and UPI ID for receipts and UPI, without bank details. |
 | `device_name` on `POST /login`, `task/Auth/sessions`, `task/Auth/endSession` | Each sign-in carries the phone's maker and model. More > Signed-in devices lists them and signs out an old or lost phone. Sign-ins with no name show as "Web browser". |
 | `list/Dashboard:today?filter.date=` and `filter.unpaid=1` on `list/Invoice` | Home gets today's sales as one small answer for the phone's own date, instead of downloading up to 1,000 of today's bills. "To collect" opens one Unpaid list of sent, part paid and overdue bills. On an older server the phone falls back to the old way. |
+| `list/Product:changes` (pages of up to 1,000, `filter.since`) | New bill fetches every item once, in pages of 500, then only items whose details or stock changed since the last visit. Switched-off items come back as inactive so the phone drops them. Pull to refresh, or a day since the last full load, fetches everything again (this also picks up tax rate changes). Leaves out the purchase price. |
 
 ## API gaps still open
 
 - No endpoint to register a phone for push notifications.
 - Uploads are base64 inside JSON, slow for camera photos.
-- `all/Product` has no limit, so very large catalogues download in full each time.
-- No "updated since" filter for syncing only what changed.
 - No figure for today's sales, so Home adds up today's bills (up to 1,000) on the phone.
 - Cashier shifts only work for a paired Counter PC; a phone (or a phone paired as a counter) would need
   `CashierShift` to accept the signed-in user without a device id.

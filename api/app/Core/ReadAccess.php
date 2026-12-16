@@ -28,6 +28,7 @@ class ReadAccess
         'Client.options'          => ['*'],
         'Client.entity'           => ['*'],
         'Product.all'             => ['*'],
+        'Product.changes'         => ['*'],
         'Product.list'            => ['*'],
         'Product.options'         => ['*'],
         'Product.entity'          => ['*'],
