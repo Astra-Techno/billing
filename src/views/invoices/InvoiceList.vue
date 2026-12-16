@@ -268,20 +268,21 @@ const activeDateLabel = () => {
         <!-- Header & Actions -->
         <div class="flex justify-between items-center mb-4">
             <h2 class="font-bold text-gray-900 text-sm tracking-tight flex items-center gap-2">Invoices <HelpIcon section="bills" class="w-3.5 h-3.5" />
-              <button @click="startTour()" class="text-[10px] font-bold text-primary-500 hover:text-primary-700 ml-1" title="Take a tour">Tour</button>
+              <button @click="startTour()" class="text-[12px] font-semibold text-primary-600 hover:text-primary-700 ml-1 px-1.5 py-1" title="Take a tour">Tour</button>
             </h2>
             <div class="flex gap-2">
                 <!-- Select Mode Toggle -->
-                <button @click="toggleSelectMode" data-tour="inv-select" class="w-7 h-7 bg-white border border-gray-200/80 shadow-sm hover:shadow hover:border-gray-300 rounded-lg flex items-center justify-center transition-all" :class="selectMode ? 'text-primary-600 border-primary-200 bg-primary-50' : 'text-gray-600'">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                <button @click="toggleSelectMode" data-tour="inv-select" :aria-pressed="selectMode" aria-label="Select invoices" title="Select invoices" class="w-11 h-11 lg:w-9 lg:h-9 bg-white border border-gray-200/80 shadow-sm hover:shadow hover:border-gray-300 rounded-lg flex items-center justify-center transition-all" :class="selectMode ? 'text-primary-600 border-primary-200 bg-primary-50' : 'text-gray-600'">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
                 </button>
                 <!-- Search Toggle -->
-                <button @click="showFilters = !showFilters" data-tour="inv-search" class="w-7 h-7 bg-white border border-gray-200/80 shadow-sm hover:shadow hover:border-gray-300 rounded-lg flex items-center justify-center transition-all" :class="showFilters ? 'text-primary-600 border-primary-200 bg-primary-50' : 'text-gray-600'">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <button @click="showFilters = !showFilters" data-tour="inv-search" :aria-expanded="showFilters" aria-label="Search invoices" title="Search invoices" class="w-11 h-11 lg:w-9 lg:h-9 bg-white border border-gray-200/80 shadow-sm hover:shadow hover:border-gray-300 rounded-lg flex items-center justify-center transition-all" :class="showFilters ? 'text-primary-600 border-primary-200 bg-primary-50' : 'text-gray-600'">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </button>
                 <!-- New Invoice -->
-                <button v-if="can('invoices.create')" @click="router.push('/invoices/new')" data-tour="inv-new" class="w-7 h-7 bg-white border border-gray-200/80 shadow-sm hover:shadow hover:border-gray-300 rounded-lg flex items-center justify-center text-gray-600 transition-all">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                <button v-if="can('invoices.create')" @click="router.push('/invoices/new')" data-tour="inv-new" class="h-11 lg:h-9 px-3 bg-primary-600 hover:bg-primary-700 text-white text-[13px] font-semibold rounded-lg shadow-sm flex items-center gap-1.5 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                    New invoice
                 </button>
             </div>
         </div>
@@ -438,8 +439,8 @@ const activeDateLabel = () => {
     <!-- Right Pane: Detail/Form wrapper -->
     <div id="c3-right-view" class="split-pane-right relative z-20 hidden lg:flex" :class="$route.name !== 'Invoices' ? '!flex' : ''">
       <!-- Panel toggle handle — sits on the left edge, vertically centered -->
-      <button v-if="$route.name !== 'Invoices'" @click.stop="togglePanel" title="Toggle invoice list"
-        class="hidden lg:flex absolute top-1/2 -translate-y-1/2 -left-3 z-40 w-3 h-10 items-center justify-center rounded-r-md bg-gray-200 hover:bg-primary-100 text-gray-500 hover:text-primary-600 transition-all shadow-sm border border-l-0 border-gray-300">
+      <button v-if="$route.name !== 'Invoices'" @click.stop="togglePanel" title="Toggle invoice list" aria-label="Show or hide the invoice list"
+        class="hidden lg:flex absolute top-1/2 -translate-y-1/2 -left-5 z-40 w-5 h-14 items-center justify-center rounded-r-md bg-gray-200 hover:bg-primary-100 text-gray-500 hover:text-primary-600 transition-all shadow-sm border border-l-0 border-gray-300">
         <svg class="w-3 h-3 transition-transform" :class="panelCollapsed ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
         </svg>

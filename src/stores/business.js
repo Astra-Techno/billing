@@ -17,15 +17,22 @@ const DEFAULT_FEATURES = {
   payroll: false,
 }
 
+// Dark mode only covers some screens so far (many pages, forms and printed
+// bills still use light-only colours). Keep the switch hidden until every
+// screen has dark styles, then set this to true.
+export const DARK_MODE_READY = false
+
 export const useBusinessStore = defineStore('business', () => {
   const logo     = ref('')
   const stateId  = ref(null)
   const features = ref({ ...DEFAULT_FEATURES })
-  const darkMode = ref(localStorage.getItem('darkMode') === 'true')
+  const darkModeReady = DARK_MODE_READY
+  const darkMode = ref(darkModeReady && localStorage.getItem('darkMode') === 'true')
   const invoiceTemplate = ref(localStorage.getItem('invoiceTemplate') || 'classic')
   const invoicePaper = ref(localStorage.getItem('invoicePaper') || 'a4')
 
   function toggleDarkMode() {
+    if (!darkModeReady) return
     darkMode.value = !darkMode.value
     localStorage.setItem('darkMode', darkMode.value)
     document.documentElement.classList.toggle('dark', darkMode.value)
@@ -42,9 +49,8 @@ export const useBusinessStore = defineStore('business', () => {
   }
 
   function initDarkMode() {
-    if (darkMode.value) {
-      document.documentElement.classList.add('dark')
-    }
+    // Also clears the half-dark look for anyone who turned it on earlier.
+    document.documentElement.classList.toggle('dark', darkMode.value)
   }
 
   function setLogo(url) {
@@ -105,5 +111,5 @@ export const useBusinessStore = defineStore('business', () => {
     } catch {}
   }
 
-  return { logo, stateId, features, darkMode, invoiceTemplate, invoicePaper, setLogo, setStateId, setFeatures, isEnabled, fetchBusiness, loadFeatures, ensureLoaded, saveFeatures, toggleDarkMode, initDarkMode, setInvoiceTemplate, setInvoicePaper }
+  return { logo, stateId, features, darkMode, darkModeReady, invoiceTemplate, invoicePaper, setLogo, setStateId, setFeatures, isEnabled, fetchBusiness, loadFeatures, ensureLoaded, saveFeatures, toggleDarkMode, initDarkMode, setInvoiceTemplate, setInvoicePaper }
 })
