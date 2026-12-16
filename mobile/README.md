@@ -72,6 +72,51 @@ warning when that file is missing. `store/` also holds drafts of the English and
 privacy policy, the Data safety answers and the 512 px store icon. The launcher icon is the white
 receipt on the app's blue, with an Android 8+ adaptive version and a themed-icon layer.
 
+## Android APK on GitHub
+
+`.github/workflows/android-apk.yml` builds the app on GitHub, so shops can install it from the website
+before it is on the Play Store.
+
+| When | What it does |
+|---|---|
+| A pull request that changes `mobile/` | Runs `flutter test` and builds the APK, to check it still builds. Publishes nothing. |
+| A push to `main` that changes `mobile/`, or **Actions > Android APK > Run workflow** | Runs the tests, builds a signed release APK and publishes it as a GitHub Release (tag `android-v1.0.0-build12`), marked as the latest release. |
+
+The website's download button points at
+`https://github.com/Astra-Techno/billing/releases/latest/download/AI-Billing.apk`, which always serves the newest
+build. Set `VITE_ANDROID_APK_URL` when building the web app to point it somewhere else. Because the link follows
+GitHub's "latest" release, keep any other release you make in this repository (for example a Windows installer)
+from being marked latest, or give the website its own address through `VITE_ANDROID_APK_URL`.
+
+The version name comes from `version:` in `pubspec.yaml`; the build number (Android's `versionCode`) is the
+workflow's run number, so each build installs over the previous one and keeps the phone's data. When you later
+build for Play yourself, use a `--build-number` higher than the newest GitHub build.
+
+### Signing secrets
+
+Every published APK must be signed with the same key, or phones refuse to update and the shop has to uninstall
+first, which loses sales kept on the phone. Make the key once (the same upload key as `store/RELEASE.md`, if you
+already made it), then add these in **GitHub > Settings > Secrets and variables > Actions > New repository secret**:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | The `.jks` file as base64: `base64 -w 0 ~/ai-billing-upload.jks` (macOS: `base64 -i ~/ai-billing-upload.jks`; Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\ai-billing-upload.jks"))`) |
+| `ANDROID_KEYSTORE_PASSWORD` | The keystore password |
+| `ANDROID_KEY_PASSWORD` | The key password (often the same as the keystore password) |
+| `ANDROID_KEY_ALIAS` | The key alias, `upload` if you used the command in `key.properties.example` |
+
+The workflow writes the key and `android/key.properties` into the build machine's temporary folder for that
+run only; neither is ever committed.
+
+**Without the secrets** the tests still run and an APK is still built, but it is signed with a throwaway debug
+key that changes on every run. It is kept for 30 days with the workflow run (Actions > the run > Artifacts) for
+testing on your own phone, and nothing is published, so the website link keeps the last signed build.
+
+**Play Store later.** With Play App Signing, Google re-signs Play downloads with its own key, so a phone that
+installed the website APK can't update from Play without uninstalling first. To avoid that, when you set up the
+app in Play Console choose to use your own key as the app signing key (upload this same keystore), so the
+website APK and the Play build share one signature.
+
 ## Not yet done
 
 - Not checked on a real phone yet: the APK and app bundle builds (including R8 shrinking and the new icon), the Bluetooth printer, the camera and how Tamil looks in Android's font. The tests run the

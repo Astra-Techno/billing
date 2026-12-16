@@ -4,6 +4,9 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 const APP_VERSION = '1.4.0'
 const offlineInstallerUrl = import.meta.env.VITE_OFFLINE_INSTALLER_URL
   || '/downloads/AI-Billing-Offline-Setup.exe'
+// The newest Android build, published by .github/workflows/android-apk.yml.
+const androidApkUrl = import.meta.env.VITE_ANDROID_APK_URL
+  || 'https://github.com/Astra-Techno/billing/releases/latest/download/AI-Billing.apk'
 
 const featureSlides = [
   { image: '/screenshots/pos.jpg', eyebrow: 'Fast counter billing', title: 'Choose a product and finish the sale in seconds.', text: 'Search or scan items, change quantity, take Cash, UPI or Card, then print a 58mm, 80mm or A4 bill.', points: ['Barcode scanning', 'Live stock shown', 'One-tap payment'] },
@@ -164,6 +167,7 @@ onBeforeUnmount(() => { cleanUp(); pauseFeatures() })
         <div class="hero-actions">
           <a class="button primary" href="/register">Start your free trial <span>↗</span></a>
           <a class="text-link" href="#download">Download for Windows <span>↓</span></a>
+          <a class="text-link" href="#android">Android app <span>↓</span></a>
         </div>
         <ul class="hero-notes" aria-label="Key benefits">
           <li>Cash, UPI &amp; card payments</li>
@@ -355,6 +359,11 @@ onBeforeUnmount(() => { cleanUp(); pauseFeatures() })
           <a class="button download-button" :href="offlineInstallerUrl">Download Offline Installer v{{ APP_VERSION }} <span>↓</span></a>
           <p>After installing, create the shop account and send the activation request. Once approved, everyday billing works offline.</p>
           <a href="#trial" class="setup-link">Need printer setup and training? Ask for the Counter Kit.</a>
+          <div id="android" class="android-download">
+            <b>On an Android phone?</b>
+            <p>Bill, take payments, scan barcodes and print receipts from your phone. Not on the Play Store yet: open the file on the phone and allow installs when Android asks.</p>
+            <a class="button android-button" :href="androidApkUrl" rel="noopener">Download Android app (APK) <span>↓</span></a>
+          </div>
         </div>
       </div>
     </section>
@@ -402,7 +411,7 @@ onBeforeUnmount(() => { cleanUp(); pauseFeatures() })
 @media(max-width:600px){.feature-intro{margin-bottom:28px}.feature-slider{border-radius:9px}.screen-caption{height:38px}.screen-caption small{display:none}.feature-visual img{aspect-ratio:16/11}.feature-detail{padding:25px 22px;min-height:360px}.feature-detail h3{font-size:29px}.slider-controls>button{width:38px;height:38px}.wrap{width:min(100% - 30px,1180px)}.site-header{width:calc(100% - 30px)}.brand img{width:38px;height:38px}.hero{min-height:0;padding-block:45px 58px}.hero h1{font-size:49px}.hero-lede{font-size:16px}.hero-actions{align-items:flex-start;flex-direction:column;gap:20px}.hero-notes{display:grid;gap:5px;margin-top:30px}.counter-scene{padding:20px 0 38px}.screen-shell{padding:6px;border-radius:11px}.pos-ui{height:295px;grid-template-columns:30px 1fr 108px}.product-area{padding:9px}.products{gap:5px}.products article{height:94px;padding:7px}.products article i{width:20px;height:20px}.products article b{margin-top:5px}.cart-area{padding:9px 7px}.line{font-size:6px}.pay{padding:8px}.blue-note{width:78px;height:78px;font-size:11px;right:-4px;top:-18px}.receipt{width:100px;padding:10px;right:3px}.shop-strip div{justify-content:flex-start;animation:marquee 16s linear infinite}.shop-strip p{text-align:left;padding-left:15px}.section{padding-block:65px}.section-heading h2,.print-copy h2,.trial-inner h2{font-size:41px}.sale-flow li{grid-template-columns:45px 1fr}.feature-list article{grid-template-columns:42px 1fr}.printer-drawing{height:320px}.printer-body{transform:scale(.8)}.printer-top{transform:scale(.8);top:52px}.paper{transform:scale(.8);top:112px}.tick-grid{grid-template-columns:1fr}.more-grid{grid-template-columns:1fr 1fr}.edition{padding:27px 23px}.edition h3{font-size:34px}.faq{gap:35px}.footer-grid{grid-template-columns:1fr 1fr}.footer-grid>div:first-child{grid-column:1/-1}.footer-bottom{gap:16px;align-items:flex-start;flex-direction:column}@keyframes marquee{to{transform:translateX(-55%)}}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.shop-strip div{animation:none}.button:hover{transform:none}}
 
-.download-section{background:#0d1730;color:#fff;padding-block:82px}.download-card{display:grid;grid-template-columns:1.25fr .75fr;gap:90px;align-items:center}.download-copy h2{font-family:var(--sans);font-size:clamp(42px,5vw,64px);font-weight:800;letter-spacing:-.035em;line-height:1.05;margin:0;max-width:730px}.download-copy>p:last-of-type{color:#b4bfd5;font-size:16px;max-width:690px;margin:25px 0 30px}.download-facts{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #34405a;border-bottom:1px solid #34405a}.download-facts span{padding:15px 12px 15px 0}.download-facts span+span{border-left:1px solid #34405a;padding-left:20px}.download-facts b,.download-facts small{display:block}.download-facts b{font-size:13px}.download-facts small{color:#8f9bb5;font-size:11px;margin-top:2px}.download-action{background:#fff;color:var(--ink);padding:34px;border-radius:14px;box-shadow:0 22px 55px #05091466}.download-button{width:100%;background:var(--cyan);color:#071328;box-shadow:0 6px 0 #238ba2;font-size:15px}.download-action p{color:var(--muted);font-size:13px;line-height:1.65;margin:24px 0 16px}.setup-link{color:var(--blue);font-size:12px;font-weight:800;border-bottom:1px solid #aebce3}.download-action .button span{font-size:20px}.download-action .button:hover{transform:translateY(-1px)}
+.download-section{background:#0d1730;color:#fff;padding-block:82px}.download-card{display:grid;grid-template-columns:1.25fr .75fr;gap:90px;align-items:center}.download-copy h2{font-family:var(--sans);font-size:clamp(42px,5vw,64px);font-weight:800;letter-spacing:-.035em;line-height:1.05;margin:0;max-width:730px}.download-copy>p:last-of-type{color:#b4bfd5;font-size:16px;max-width:690px;margin:25px 0 30px}.download-facts{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #34405a;border-bottom:1px solid #34405a}.download-facts span{padding:15px 12px 15px 0}.download-facts span+span{border-left:1px solid #34405a;padding-left:20px}.download-facts b,.download-facts small{display:block}.download-facts b{font-size:13px}.download-facts small{color:#8f9bb5;font-size:11px;margin-top:2px}.download-action{background:#fff;color:var(--ink);padding:34px;border-radius:14px;box-shadow:0 22px 55px #05091466}.download-button{width:100%;background:var(--cyan);color:#071328;box-shadow:0 6px 0 #238ba2;font-size:15px}.download-action p{color:var(--muted);font-size:13px;line-height:1.65;margin:24px 0 16px}.setup-link{color:var(--blue);font-size:12px;font-weight:800;border-bottom:1px solid #aebce3}.download-action .button span{font-size:20px}.android-download{border-top:1px solid #e2e8f0;margin-top:22px;padding-top:20px}.android-download b{font-size:14px}.android-download p{margin:6px 0 14px!important}.android-button{width:100%;background:#0f172a;color:#fff;font-size:14px}.download-action .button:hover{transform:translateY(-1px)}
 @media(max-width:900px){.download-card{grid-template-columns:1fr;gap:42px}.download-action{max-width:560px}.download-section{padding-block:70px}}
 @media(max-width:600px){.download-facts{grid-template-columns:1fr}.download-facts span+span{border-left:0;border-top:1px solid #34405a;padding-left:0}.download-action{padding:25px 20px}.download-button{font-size:13px}.download-section{padding-block:58px}}
 
