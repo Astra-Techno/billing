@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'business_picker.dart';
 import 'devices_screen.dart';
+import 'office/office_menu.dart';
 import 'printer_screen.dart';
 import 'shift_screen.dart';
 import 'waiting_bills_screen.dart';
@@ -202,6 +203,8 @@ class MoreScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 4),
+          const OfficeMenu(),
           const SizedBox(height: 12),
           Card(
             child: ListTile(

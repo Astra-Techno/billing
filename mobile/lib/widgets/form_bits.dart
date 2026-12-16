@@ -173,6 +173,9 @@ class ChoiceInput<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final known = options.any((o) => o.$1 == value);
     return DropdownButtonFormField<T>(
+      // A new key when the value changes from outside (e.g. a customer's
+      // state filled in), since the field only reads initialValue once.
+      key: ValueKey<Object?>(known ? value : null),
       initialValue: known ? value : null,
       isExpanded: true,
       decoration: InputDecoration(labelText: label),

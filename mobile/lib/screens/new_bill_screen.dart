@@ -198,9 +198,10 @@ class _NewBillScreenState extends State<NewBillScreen> {
     final hit = findProductByCode(_products, code);
     if (hit == null) {
       return ScanOutcome(
-        t('No item has barcode {code}. Add it to the item on the web app.', {
-          'code': code,
-        }),
+        t(
+          'No item has barcode {code}. Add it to the item under More, Items and prices.',
+          {'code': code},
+        ),
       );
     }
     setState(() => _cart.add(hit));
