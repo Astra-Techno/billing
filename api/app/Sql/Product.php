@@ -19,6 +19,27 @@ class Product extends Sql
             ->order('p.name', 'asc');
     }
 
+    /**
+     * Items for the phone's saved catalogue, in pages, ordered by name
+     * (then id, so pages don't overlap).
+     * With filter.since (the server_time of an earlier sync) only items
+     * whose details or stock changed since then come back, including ones
+     * switched off (active = 0), so the phone can drop them. Leaves out the
+     * purchase price, which a counter doesn't need.
+     */
+    public function changes(array $input = []): Query
+    {
+        return (new Query('Product.changes'))
+            ->from('products p')
+            ->left('tax_rates t ON t.id = p.tax_rate_id')
+            ->left('(SELECT business_id, product_id, SUM(quantity-reserved_quantity) available_stock, MAX(updated_at) stock_updated_at FROM stock_balances GROUP BY business_id, product_id) sb ON sb.business_id=p.business_id AND sb.product_id=p.id')
+            ->select('list', 'p.id, p.name, p.type, p.pos_category, p.hsn_sac, p.unit, p.price, p.price_includes_tax, p.discount_type, p.discount_value, p.mrp, p.tax_rate_id, p.sku, p.barcode, p.track_stock, p.reorder_level, p.active, COALESCE(sb.available_stock,0) AS available_stock, t.rate AS gst_rate, NOW() AS server_time')
+            ->select('total', 'COUNT(*) AS total')
+            ->filter('p.business_id = {business_id}')
+            ->filterOptional('(p.updated_at >= {filter.since} OR sb.stock_updated_at >= {filter.since})')
+            ->order('p.name asc, p.id', 'asc');
+    }
+
     public function list(array $input = []): Query
     {
         return (new Query('Product.list'))
