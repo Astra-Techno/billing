@@ -5,6 +5,7 @@ namespace App\Task;
 use App\Base\Task;
 use App\Core\Auth as AuthCore;
 use App\Core\DB;
+use App\Core\LoginThrottle;
 use App\Tables\User;
 
 class Auth extends Task
@@ -21,14 +22,24 @@ class Auth extends Task
         ]);
 
         $email = strtolower(trim($input['email'] ?? ''));
+        $ip    = \App\Core\RequestHolder::ip() ?: (string)($_SERVER['REMOTE_ADDR'] ?? '');
+
+        $wait = LoginThrottle::retryAfter($email, $ip);
+        if ($wait > 0) {
+            $minutes = (int)ceil($wait / 60);
+            $this->fail("Too many failed sign-in attempts. Please try again in {$minutes} minute" . ($minutes === 1 ? '' : 's') . '.', 429);
+        }
 
         $row = DB::selectOne(
             "SELECT * FROM users WHERE email = ? AND active = 1 LIMIT 1",
             [$email]
         );
 
-        if (!$row || !password_verify($input['password'] ?? '', $row->password ?? ''))
+        if (!$row || !password_verify($input['password'] ?? '', $row->password ?? '')) {
+            LoginThrottle::recordFailure($email, $ip);
             $this->fail('Invalid email or password.', 401);
+        }
+        LoginThrottle::clear($email, $ip);
 
         // Load user's businesses
         $businesses = DB::select(
@@ -190,7 +201,10 @@ class Auth extends Task
         $user->setAttribute('password', password_hash($input['password'], PASSWORD_BCRYPT));
         $user->save();
 
-        return $this->success(null, 'Password changed successfully.');
+        // Anyone signed in with the old password (other devices) is signed out.
+        AuthCore::deleteOtherTokens($userId);
+
+        return $this->success(null, 'Password changed. Other devices have been signed out.');
     }
 
     // ── Update personal profile ───────────────────────────────────────────────

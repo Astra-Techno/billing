@@ -101,9 +101,9 @@ class Auth
 
         DB::statement(
             "INSERT INTO personal_access_tokens
-                (tokenable_type, tokenable_id, business_id, name, token, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, NOW(), NOW())",
-            ['App\\Tables\\User', $userId, $businessId, $name, $hash]
+                (tokenable_type, tokenable_id, business_id, name, token, expires_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? DAY), NOW(), NOW())",
+            ['App\\Tables\\User', $userId, $businessId, $name, $hash, self::tokenLifetimeDays()]
         );
 
         return $plain;
@@ -119,9 +119,13 @@ class Auth
         }
 
         $hash = hash('sha256', $plainToken);
+        // Sliding expiry: a session that keeps being used stays signed in,
+        // one left unused for the lifetime runs out.
         DB::statement(
-            "UPDATE personal_access_tokens SET last_used_at = NOW() WHERE token = ?",
-            [$hash]
+            "UPDATE personal_access_tokens
+                SET last_used_at = NOW(), expires_at = DATE_ADD(NOW(), INTERVAL ? DAY)
+              WHERE token = ?",
+            [self::tokenLifetimeDays(), $hash]
         );
     }
 
@@ -132,6 +136,24 @@ class Auth
 
         $hash = hash('sha256', $token);
         DB::statement("DELETE FROM personal_access_tokens WHERE token = ?", [$hash]);
+    }
+
+    /** Days a sign-in stays valid without use (AUTH_TOKEN_DAYS, default 30). */
+    public static function tokenLifetimeDays(): int
+    {
+        $days = (int)($_ENV['AUTH_TOKEN_DAYS'] ?? 30);
+        return max(1, min($days, 365));
+    }
+
+    /** Sign out every other session of this user, keeping the current one. */
+    public static function deleteOtherTokens(int $userId): void
+    {
+        $current = RequestHolder::bearerToken();
+        DB::statement(
+            "DELETE FROM personal_access_tokens
+              WHERE tokenable_type = ? AND tokenable_id = ? AND token <> ?",
+            ['App\\Tables\\User', $userId, $current ? hash('sha256', $current) : '']
+        );
     }
 
     public static function deleteAllTokens(int $userId): void

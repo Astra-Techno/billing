@@ -20,6 +20,9 @@
  *   GITHUB_REPO=your-org/billing
  *   GITHUB_BRANCH=main
  *   GITHUB_TOKEN=ghp_xxx          (only for private repos)
+ *   SUPER_ADMIN_PASSWORD=...      (optional, first install only: sets the
+ *                                  super admin password while it is locked;
+ *                                  remove it from .env afterwards)
  *
  * Repo must have:
  *   api/           → PHP backend source
@@ -265,6 +268,7 @@ if (is_file($repoDeployPhp)) {
 // ─────────────────────────────────────────────────────────────────────────────
 log_step('🗄', 'Running database migrations…');
 $migLog = runMigrations();
+$migLog = array_merge($migLog, setLockedSuperAdminPassword());
 foreach ($migLog as $m) {
     log_step(
         $m['status'] === 'done' ? '✔' : ($m['status'] === 'skip' ? '·' : '✖'),
@@ -371,6 +375,32 @@ function rrmdir(string $dir): void {
 function cleanup(string $tmpDir): void { rrmdir($tmpDir); }
 
 /** Run SQL migration files from api/database/migrations/ */
+/**
+ * First-install helper: if SUPER_ADMIN_PASSWORD is set in api/.env, give it to
+ * super admin accounts that are still locked (password '!', as seeded by
+ * migration 010). Accounts that already have a password are never touched.
+ */
+function setLockedSuperAdminPassword(): array {
+    $plain = (string)($_ENV['SUPER_ADMIN_PASSWORD'] ?? '');
+    if ($plain === '' || empty($_ENV['DB_DATABASE'])) return [];
+    if (strlen($plain) < 12) {
+        return [['status' => 'fail', 'name' => 'SUPER_ADMIN_PASSWORD', 'error' => ' — must be at least 12 characters; not used']];
+    }
+    try {
+        $pdo = new PDO(
+            "mysql:host=" . ($_ENV['DB_HOST'] ?? '127.0.0.1') . ";port=" . ($_ENV['DB_PORT'] ?? '3306') . ";dbname={$_ENV['DB_DATABASE']};charset=utf8mb4",
+            $_ENV['DB_USERNAME'] ?? 'root', $_ENV['DB_PASSWORD'] ?? '',
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+        );
+        $stmt = $pdo->prepare("UPDATE users SET password = ?, updated_at = NOW() WHERE is_super_admin = 1 AND password = '!'");
+        $stmt->execute([password_hash($plain, PASSWORD_BCRYPT)]);
+        $n = $stmt->rowCount();
+        return $n > 0 ? [['status' => 'done', 'name' => "Super admin password set ({$n} account). Remove SUPER_ADMIN_PASSWORD from api/.env now."]] : [];
+    } catch (Throwable $e) {
+        return [['status' => 'fail', 'name' => 'Super admin password', 'error' => ' — could not update']];
+    }
+}
+
 function runMigrations(): array {
     $log = [];
     try {
