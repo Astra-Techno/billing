@@ -1,0 +1,327 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/api.dart';
+import '../core/events.dart';
+import '../core/format.dart';
+import '../core/share_bill.dart';
+import '../main.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import 'payment_sheet.dart';
+
+class BillDetailScreen extends StatefulWidget {
+  const BillDetailScreen({super.key, required this.id});
+
+  final int id;
+
+  @override
+  State<BillDetailScreen> createState() => _BillDetailScreenState();
+}
+
+class _BillDetailScreenState extends State<BillDetailScreen> {
+  Map<String, dynamic>? _bill;
+  List<Map<String, dynamic>> _items = [];
+  List<Map<String, dynamic>> _payments = [];
+  String? _error;
+  bool _acting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final api = SessionScope.read(context).api;
+    setState(() => _error = null);
+    try {
+      // Future.wait rethrows the first ApiException as it is.
+      final results = await Future.wait<Object>([
+        api.item('Invoice', {'id': widget.id}),
+        api
+            .list('Invoice:items', {'invoice_id': widget.id})
+            .then((r) => r.rows),
+        api
+            .list('Invoice:payments', {'invoice_id': widget.id})
+            .then((r) => r.rows),
+      ]);
+      final bill = results[0] as Map<String, dynamic>;
+      final items = results[1] as List<Map<String, dynamic>>;
+      final payments = results[2] as List<Map<String, dynamic>>;
+      if (!mounted) return;
+      setState(() {
+        _bill = bill;
+        _items = items;
+        _payments = payments;
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _markSent() async {
+    setState(() => _acting = true);
+    try {
+      await SessionScope.read(context).api
+          .task('Invoice', 'markSent', {'id': widget.id});
+      notifyBillsChanged();
+      await _load();
+      if (mounted) showMessage(context, 'Bill marked as sent');
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message, error: true);
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
+  }
+
+  Future<void> _share() async {
+    setState(() => _acting = true);
+    try {
+      await shareBillPdf(SessionScope.read(context).api, _bill!);
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message, error: true);
+    } catch (_) {
+      if (mounted) {
+        showMessage(
+          context,
+          'Could not open sharing on this phone.',
+          error: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
+  }
+
+  Future<void> _pay() async {
+    final saved = await showRecordPayment(context, _bill!);
+    if (saved == true) {
+      await _load();
+      if (mounted) showMessage(context, 'Payment saved');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bill = _bill;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          bill == null ? 'Bill' : '${bill['number'] ?? 'Draft bill'}',
+        ),
+      ),
+      body: bill == null
+          ? (_error != null
+                ? ErrorRetry(_error!, onRetry: _load)
+                : const Center(child: CircularProgressIndicator()))
+          : RefreshIndicator(onRefresh: _load, child: _body(bill)),
+      bottomNavigationBar: bill == null ? null : _actions(bill),
+    );
+  }
+
+  Widget _body(Map<String, dynamic> bill) {
+    final status = '${bill['status'] ?? ''}';
+    final due = toNum(bill['amount_due']);
+    final tax = toNum(bill['tax_total']);
+    final discount = toNum(bill['discount']);
+    final roundOff = toNum(bill['round_off']);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                Avatar('${bill['client_name'] ?? 'Walk-in'}', size: 56),
+                const SizedBox(height: 10),
+                Text(
+                  '${bill['client_name'] ?? 'Walk-in Customer'}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if ((bill['client_mobile'] ?? '').toString().isNotEmpty)
+                  Text(
+                    '${bill['client_mobile']}',
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
+                const SizedBox(height: 14),
+                Text(
+                  inr(bill['total']),
+                  style: const TextStyle(
+                    fontSize: 36,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                StatusChip(status),
+                const SizedBox(height: 10),
+                Text(
+                  [
+                    'Issued ${shortDate(bill['issue_date'])}',
+                    if (due > 0 && status != 'draft')
+                      'due ${shortDate(bill['due_date'])}',
+                  ].join(' · '),
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+                if (due > 0 &&
+                    status != 'draft' &&
+                    toNum(bill['amount_paid']) > 0) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    '${inr(bill['amount_paid'])} paid, ${inr(due)} still due',
+                    style: const TextStyle(
+                      color: AppColors.warn,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SectionTitle('Items'),
+        Card(
+          child: Column(
+            children: [
+              for (final it in _items)
+                ListTile(
+                  title: Text(
+                    '${it['description'] ?? it['product_name'] ?? 'Item'}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    '${_qty(it['quantity'])} ${it['unit'] ?? ''} × ${inr(it['unit_price'])}'
+                    '${toNum(it['gst_rate']) > 0 ? ' · GST ${_qty(it['gst_rate'])}%' : ''}',
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
+                  trailing: Text(
+                    inr(it['total']),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    _row('Subtotal', inr(bill['subtotal'])),
+                    if (discount > 0) _row('Discount', '− ${inr(discount)}'),
+                    if (tax > 0) _row('GST', inr(tax)),
+                    if (roundOff.abs() >= 0.01)
+                      _row('Round off', inr(roundOff)),
+                    const SizedBox(height: 6),
+                    _row('Total', inr(bill['total']), bold: true),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_payments.isNotEmpty) ...[
+          const SectionTitle('Payments'),
+          Card(
+            child: Column(
+              children: [
+                for (final p in _payments)
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: AppColors.successSoft,
+                      child: Icon(
+                        Icons.check_rounded,
+                        color: AppColors.success,
+                      ),
+                    ),
+                    title: Text(
+                      inr(p['amount']),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      '${'${p['method'] ?? ''}'.toUpperCase()} · ${shortDate(p['payment_date'])}'
+                      '${(p['reference'] ?? '').toString().isNotEmpty ? ' · ${p['reference']}' : ''}',
+                      style: const TextStyle(color: AppColors.muted),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget? _actions(Map<String, dynamic> bill) {
+    final status = '${bill['status'] ?? ''}';
+    final canPay =
+        toNum(bill['amount_due']) > 0 &&
+        status != 'draft' &&
+        status != 'cancelled';
+    return SafeArea(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _acting ? null : _share,
+                icon: const Icon(Icons.share_rounded),
+                label: const Text('Share'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            if (status == 'draft')
+              Expanded(
+                child: FilledButton(
+                  onPressed: _acting ? null : _markSent,
+                  child: const Text('Mark sent'),
+                ),
+              )
+            else if (canPay)
+              Expanded(
+                child: FilledButton(
+                  onPressed: _acting ? null : _pay,
+                  child: const Text('Record payment'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _qty(dynamic v) {
+    final n = toNum(v);
+    return n == n.roundToDouble() ? n.toStringAsFixed(0) : n.toString();
+  }
+
+  Widget _row(String label, String value, {bool bold = false}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: bold ? AppColors.ink : AppColors.muted,
+              fontWeight: bold ? FontWeight.w700 : null,
+            ),
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+            fontSize: bold ? 18 : 15,
+          ),
+        ),
+      ],
+    ),
+  );
+}
