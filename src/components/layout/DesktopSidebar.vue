@@ -97,7 +97,7 @@ const businessName = computed(() =>
 
     <!-- Brand -->
     <div class="sidebar-brand">
-      <div class="sidebar-logo" @click="toggleCollapse" title="Toggle sidebar" style="cursor: pointer;">{{ businessInitial }}</div>
+      <div class="sidebar-logo">{{ businessInitial }}</div>
       <span v-if="!collapsed" class="sidebar-biz-name">{{ businessName }}</span>
     </div>
 
@@ -187,7 +187,12 @@ const businessName = computed(() =>
         </svg>
         <span v-if="!collapsed">Settings</span>
       </RouterLink>
-      <button @click="logout" class="nav-item nav-logout w-full text-left" :title="collapsed ? 'Sign Out' : ''">
+      <button @click="toggleCollapse" class="nav-item nav-default w-full text-left" :aria-expanded="!collapsed"
+        :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'" :title="collapsed ? 'Expand sidebar' : ''">
+        <svg class="nav-icon transition-transform" :class="collapsed ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+        <span v-if="!collapsed">Collapse sidebar</span>
+      </button>
+      <button @click="logout" class="nav-item nav-logout w-full text-left" :title="collapsed ? 'Sign Out' : ''" :aria-label="collapsed ? 'Sign out' : undefined">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
             d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>

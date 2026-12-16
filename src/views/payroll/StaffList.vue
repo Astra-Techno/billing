@@ -66,7 +66,7 @@ const filtered = () => {
             <!-- Payroll Run -->
             <button @click="router.push('/payroll/run')"
               class="w-7 h-7 bg-white border border-gray-200/80 shadow-sm hover:shadow hover:border-gray-300 rounded-lg flex items-center justify-center text-gray-600 transition-all"
-              title="Run Payroll">
+              title="Run Payroll" aria-label="Run Payroll">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
               </svg>
@@ -74,7 +74,7 @@ const filtered = () => {
             <!-- Add Staff -->
             <button @click="router.push('/payroll/staff/new')"
               class="w-7 h-7 bg-white border border-gray-200/80 shadow-sm hover:shadow hover:border-gray-300 rounded-lg flex items-center justify-center text-gray-600 transition-all"
-              title="Add Staff">
+              title="Add Staff" aria-label="Add Staff">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
               </svg>
@@ -171,8 +171,8 @@ const filtered = () => {
     <!-- Right Pane: Child route -->
     <div class="split-pane-right relative z-20 hidden lg:flex" :class="$route.name !== 'Payroll' ? '!flex' : ''">
       <!-- Panel toggle handle — sits on the left edge, vertically centered -->
-      <button v-if="$route.name !== 'Payroll'" @click.stop="togglePanel" title="Toggle list"
-        class="hidden lg:flex absolute top-1/2 -translate-y-1/2 -left-3 z-40 w-3 h-10 items-center justify-center rounded-r-md bg-gray-200 hover:bg-primary-100 text-gray-500 hover:text-primary-600 transition-all shadow-sm border border-l-0 border-gray-300">
+      <button v-if="$route.name !== 'Payroll'" @click.stop="togglePanel" title="Toggle list" aria-label="Show or hide the list"
+        class="hidden lg:flex absolute top-1/2 -translate-y-1/2 -left-5 z-40 w-5 h-14 items-center justify-center rounded-r-md bg-gray-200 hover:bg-primary-100 text-gray-500 hover:text-primary-600 transition-all shadow-sm border border-l-0 border-gray-300">
         <svg class="w-3 h-3 transition-transform" :class="panelCollapsed ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
         </svg>

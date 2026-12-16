@@ -144,8 +144,8 @@ async function load() { await reload() }
     <!-- Right Pane -->
     <div id="c3-right-view" class="split-pane-right relative z-20 hidden lg:flex" :class="$route.name !== 'PurchaseReturns' ? '!flex' : ''">
       <!-- Panel toggle handle — sits on the left edge, vertically centered -->
-      <button v-if="$route.name !== 'PurchaseReturns'" @click.stop="togglePanel" title="Toggle list"
-        class="hidden lg:flex absolute top-1/2 -translate-y-1/2 -left-3 z-40 w-3 h-10 items-center justify-center rounded-r-md bg-gray-200 hover:bg-primary-100 text-gray-500 hover:text-primary-600 transition-all shadow-sm border border-l-0 border-gray-300">
+      <button v-if="$route.name !== 'PurchaseReturns'" @click.stop="togglePanel" title="Toggle list" aria-label="Show or hide the list"
+        class="hidden lg:flex absolute top-1/2 -translate-y-1/2 -left-5 z-40 w-5 h-14 items-center justify-center rounded-r-md bg-gray-200 hover:bg-primary-100 text-gray-500 hover:text-primary-600 transition-all shadow-sm border border-l-0 border-gray-300">
         <svg class="w-3 h-3 transition-transform" :class="panelCollapsed ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
