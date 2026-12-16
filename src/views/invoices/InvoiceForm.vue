@@ -756,7 +756,9 @@ function onFormEnter(e) {
   }
 }
 
-async function submit() {
+async function submit(opts = {}) {
+  // Called from the form's submit event (an Event) or from the phone footer ({ share: true })
+  const share = opts && opts.share === true
   error.value = ''
   // Strip empty rows (auto-added trailing blank) before saving
   const filledItems = form.value.items.filter(i => i.description?.trim())
@@ -771,9 +773,14 @@ async function submit() {
       router.push(`/invoices/${route.params.id}`)
     } else {
       const { data } = await task('Invoice', 'create', payload)
+      const id = data.data.invoice_id
+      if (share) {
+        // Give it a number so the customer gets a real invoice, then offer WhatsApp on the next screen
+        try { await task('Invoice', 'markSent', { id }) } catch { /* stays a draft; detail page shows it */ }
+      }
       emit('refresh')
-      toast.success('Invoice created.')
-      router.push(`/invoices/${data.data.invoice_id}?newly_created=true`)
+      toast.success(share ? 'Invoice saved. Send it to your customer.' : 'Draft saved.')
+      router.push(`/invoices/${id}?newly_created=true${share ? '&share=1' : ''}`)
     }
   } catch (e) {
     error.value = e.response?.data?.message || 'Could not save. Please check the details and try again.'
@@ -788,9 +795,9 @@ async function submit() {
   <div class="inv-shell">
 
     <!-- Toolbar -->
-    <div class="inv-toolbar max-lg:bg-[#1a56db] max-lg:text-white max-lg:border-none">
+    <div class="inv-toolbar max-lg:bg-primary-600 max-lg:text-white max-lg:border-none">
       <div class="flex items-center gap-3 min-w-0">
-        <button type="button" @click="window.innerWidth >= 1024 ? window.dispatchEvent(new Event('billing:toggle-panel')) : router.back()" class="inv-back-btn max-lg:bg-white/10 max-lg:text-white max-lg:hover:bg-white/20">
+        <button type="button" @click="window.innerWidth >= 1024 ? window.dispatchEvent(new Event('billing:toggle-panel')) : router.back()" class="inv-back-btn max-lg:bg-white/10 max-lg:text-white max-lg:hover:bg-white/20 max-lg:w-11 max-lg:h-11" aria-label="Back">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
         </button>
         <h1 class="inv-page-title max-lg:text-white max-lg:text-lg max-lg:font-semibold">
@@ -809,10 +816,6 @@ async function submit() {
         <button type="submit" form="invoice-form" class="inv-btn-primary hidden sm:inline-flex" data-tour="inv-save" :disabled="loading" title="Ctrl+S or Ctrl+Enter to save">
           {{ loading ? 'Saving…' : isEdit ? 'Save Changes' : 'Save and Continue' }}
         </button>
-        <!-- Mobile avatar -->
-        <div class="lg:hidden w-8 h-8 rounded-full border border-white/20 overflow-hidden bg-white/10 flex items-center justify-center shrink-0">
-          <svg class="w-4 h-4 text-white/80" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-        </div>
       </div>
     </div>
 
@@ -1066,10 +1069,17 @@ async function submit() {
           <details class="lg:hidden inv-card group">
             <summary class="px-4 py-3.5 text-sm font-semibold text-gray-700 cursor-pointer list-none flex items-center justify-between">
               <span>Customer &amp; bill details</span>
-              <span class="text-xs font-normal text-gray-400 truncate max-w-[50%]">{{ selectedClient?.name || 'Walk-in / optional' }}</span>
+              <span class="text-xs font-normal text-gray-500 truncate max-w-[55%]">{{ selectedClient?.name || 'Walk-in' }} · {{ placeOfSupplyName }}</span>
             </summary>
             <div class="px-4 pb-4 space-y-3 border-t border-gray-100">
-              <div class="relative">
+              <div class="relative pt-3">
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Customer</label>
+                <div v-if="!clientSearch.trim() && !form.client_id && clients.length" class="flex gap-2 overflow-x-auto no-scrollbar pb-2 -mx-1 px-1">
+                  <button v-for="c in clients.slice(0, 6)" :key="'chip-' + c.id" type="button" @click="selectClient(c)"
+                    class="shrink-0 px-3 h-9 rounded-full border border-gray-200 bg-white text-[13px] font-medium text-gray-700 active:bg-primary-50">
+                    {{ c.name }}
+                  </button>
+                </div>
                 <input v-model="clientSearch" type="text" placeholder="Customer name or mobile…" class="inv-input w-full client-search-input !bg-white"
                   @focus="editingClient = true; clientDropdownOpen = true" @input="onClientSearchInput" @keydown="onClientKeydown" />
                 <div v-if="filteredClients.length && clientSearch.trim()" class="mt-1 max-h-36 overflow-y-auto rounded-lg border border-gray-200 divide-y bg-white">
@@ -1080,9 +1090,19 @@ async function submit() {
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <input v-model="form.issue_date" type="date" class="inv-input text-sm !bg-white" />
-                <input v-model="form.due_date" type="date" class="inv-input text-sm !bg-white" />
+                <label class="text-xs font-semibold text-gray-600">Bill date
+                  <input v-model="form.issue_date" type="date" class="inv-input text-base mt-1 w-full !bg-white" />
+                </label>
+                <label class="text-xs font-semibold text-gray-600">Due date
+                  <input v-model="form.due_date" type="date" class="inv-input text-base mt-1 w-full !bg-white" />
+                </label>
               </div>
+              <label class="block text-xs font-semibold text-gray-600">Place of supply
+                <select v-model="form.place_of_supply" class="inv-select mt-1 w-full !bg-white">
+                  <option value="">Select state</option>
+                  <option v-for="st in states" :key="st.id" :value="st.id">{{ st.name }}</option>
+                </select>
+              </label>
               <label v-if="inventoryMode !== 'none' && stockLocations.length > 1" class="text-xs font-semibold text-gray-600">Sale from Shop / Godown<select v-model="form.location_id" class="inv-select mt-1 w-full !bg-white"><option v-for="l in stockLocations" :key="l.id" :value="l.id">{{l.name}}</option></select></label>
             </div>
           </details>
@@ -1353,15 +1373,26 @@ async function submit() {
 
     <!-- Mobile sticky footer — thumb zone -->
     <div v-if="!dataLoading" class="form-footer-mobile lg:hidden bg-white/95 backdrop-blur-md border-t border-gray-100 px-4 py-3 flex items-center gap-3 safe-area-pb">
-      <div class="shrink-0 min-w-[88px]">
-        <p class="text-[10px] text-gray-400 font-medium uppercase">Total</p>
-        <p class="text-lg font-extrabold text-primary-600 tabular-nums leading-tight">{{ inr(totals.total) }}</p>
+      <div class="shrink-0 min-w-[80px]">
+        <p class="text-xs text-gray-500 font-medium">Total</p>
+        <p class="text-lg font-extrabold text-gray-900 tabular-nums leading-tight">{{ inr(totals.total) }}</p>
       </div>
-      <button type="submit" form="invoice-form" :disabled="loading"
-        class="flex-1 py-4 px-4 rounded-2xl font-bold text-base text-white flex items-center justify-center gap-2 transition disabled:opacity-60 min-h-[52px]"
-        style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);">
-        {{ loading ? 'Saving…' : isEdit ? 'Save Bill' : 'Save Bill' }}
-      </button>
+      <template v-if="isEdit">
+        <button type="submit" form="invoice-form" :disabled="loading"
+          class="flex-1 px-4 rounded-xl font-bold text-base text-white bg-primary-600 active:bg-primary-700 flex items-center justify-center transition disabled:opacity-60 min-h-[52px]">
+          {{ loading ? 'Saving…' : 'Save changes' }}
+        </button>
+      </template>
+      <template v-else>
+        <button type="button" @click="submit()" :disabled="loading"
+          class="shrink-0 px-3 rounded-xl font-semibold text-[15px] text-gray-700 bg-white border border-gray-300 active:bg-gray-50 transition disabled:opacity-60 min-h-[52px]">
+          Save draft
+        </button>
+        <button type="button" @click="submit({ share: true })" :disabled="loading"
+          class="flex-1 px-3 rounded-xl font-bold text-[15px] text-white bg-primary-600 active:bg-primary-700 flex items-center justify-center transition disabled:opacity-60 min-h-[52px]">
+          {{ loading ? 'Saving…' : 'Save and share' }}
+        </button>
+      </template>
     </div>
   </div>
   <datalist id="inv-unit-options"><option v-for="u in units" :key="u" :value="u" /></datalist>
