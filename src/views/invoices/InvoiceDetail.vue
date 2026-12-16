@@ -1,5 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useConfirm } from '../../composables/useConfirm'
+import { useToast } from '../../composables/useToast'
 import { useRoute, useRouter } from 'vue-router'
 import api, { item, list, task } from '../../api'
 import { inr } from '../../utils/currency'
@@ -9,6 +11,9 @@ import { useRole } from '../../composables/useRole'
 import { useAuthStore } from '../../stores/auth'
 import QRCode from 'qrcode'
 import { canUseWebSerial, decodeReceiptBytes, sendWebSerial } from '../../utils/thermalSerial'
+
+const { confirm: askConfirm } = useConfirm()
+const toast = useToast()
 
 const props = defineProps({ panelId: { type: [String, Number], default: null } })
 const emit  = defineEmits(['back', 'refresh'])
@@ -119,7 +124,7 @@ async function cancelInvoice() {
 
 async function deleteInvoice() {
   if (invoice.value?.status === 'paid' || parseFloat(invoice.value?.amount_paid) > 0) {
-    if (!confirm('This invoice has payments recorded. Deleting will remove all payment records. Are you sure?')) return
+    if (!(await askConfirm({ title: 'Delete a paid invoice?', message: 'This invoice has payments recorded. Deleting it also deletes those payment records.', confirmLabel: 'Delete invoice', danger: true }))) return
   }
   deleting.value = true
   try {
@@ -128,7 +133,7 @@ async function deleteInvoice() {
     emit('refresh')
     router.push('/invoices')
   } catch (e) {
-    alert(e.response?.data?.message || 'Could not delete invoice.')
+    toast.error(e.response?.data?.message || 'Could not delete invoice.')
   } finally { deleting.value = false }
 }
 
@@ -372,12 +377,12 @@ async function generateEwb() {
 }
 
 async function cancelEwb() {
-  if (!confirm('Cancel this E-way Bill? This cannot be undone.')) return
+  if (!(await askConfirm({ title: 'Cancel this e-way bill?', message: 'This cannot be undone.', confirmLabel: 'Cancel e-way bill', cancelLabel: 'Keep it', danger: true }))) return
   try {
     await task('EwayBill', 'cancel', { id: ewb.value.id })
     ewb.value = { ...ewb.value, status: 'cancelled' }
   } catch (e) {
-    alert(e.response?.data?.message || 'Failed to cancel E-way Bill.')
+    toast.error(e.response?.data?.message || 'Could not cancel the e-way bill.')
   }
 }
 

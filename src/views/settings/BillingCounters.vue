@@ -1,6 +1,9 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useConfirm } from '../../composables/useConfirm'
 import { task } from '../../api'
+
+const { confirm: askConfirm } = useConfirm()
 
 const loading = ref(true)
 const saving = ref(false)
@@ -40,7 +43,7 @@ async function save() {
 }
 
 async function toggleCounter(row) {
-  if (row.active && !window.confirm(`Deactivate ${row.name}? Its connected devices will also be made inactive.`)) return
+  if (row.active && !(await askConfirm({ title: `Turn off ${row.name}?`, message: 'Devices connected to this counter will be turned off too.', confirmLabel: 'Turn off', danger: true }))) return
   try { await task('BillingCounter', 'setCounterStatus', { id: row.id, active: !Number(row.active) }); await load() }
   catch (e) { error.value = e.response?.data?.message || 'Unable to update counter.' }
 }
@@ -59,7 +62,7 @@ async function startPairing() {
 }
 
 async function changeDevice(device, status) {
-  if (status === 'revoked' && !window.confirm(`Remove access for ${device.device_name}?`)) return
+  if (status === 'revoked' && !(await askConfirm({ title: `Remove access for ${device.device_name}?`, confirmLabel: 'Remove access', danger: true }))) return
   try { await task('BillingCounter', 'setDeviceStatus', { id: device.id, status }); await load() }
   catch (e) { error.value = e.response?.data?.message || 'Unable to update device.' }
 }
@@ -72,7 +75,7 @@ async function approveDevice(device) {
 }
 
 async function rejectDevice(device) {
-  if (!window.confirm(`Reject the connection request from ${device.device_name}?`)) return
+  if (!(await askConfirm({ title: `Reject the request from ${device.device_name}?`, confirmLabel: 'Reject', danger: true }))) return
   try { notice.value = (await task('BillingCounter', 'rejectPairing', { device_id: device.id })).data.message; await load() }
   catch (e) { error.value = e.response?.data?.message || 'Unable to reject device.' }
 }

@@ -1,10 +1,13 @@
 <script setup>
 import { ref, onBeforeUnmount } from 'vue'
+import { useConfirm } from '../../composables/useConfirm'
 import { useRoute, useRouter } from 'vue-router'
 import { task } from '../../api'
 import { inr } from '../../utils/currency'
 import { usePagedList } from '../../composables/usePagedList'
 import StaffForm from './StaffForm.vue'
+
+const { confirm: askConfirm } = useConfirm()
 
 const route  = useRoute()
 const router = useRouter()
@@ -29,7 +32,7 @@ const { items: staff, loading, loadingMore, total, hasMore, reload } =
   })
 
 async function deleteStaff(id) {
-  if (!confirm('Delete this staff member?')) return
+  if (!(await askConfirm({ title: 'Delete this staff member?', confirmLabel: 'Delete', danger: true }))) return
   deleting.value = id
   try {
     await task('StaffMember', 'delete', { id })
