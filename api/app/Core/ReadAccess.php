@@ -41,6 +41,7 @@ class ReadAccess
         // Dashboard (every member sees it, as in the app)
         'Dashboard.stats'                => ['*'],
         'Dashboard.summary'              => ['*'],
+        'Dashboard.today'                => ['*'],
         'Dashboard.monthlyRevenue'       => ['*'],
         'Dashboard.topOutstandingClients'=> ['*'],
         'Dashboard.recentInvoices'       => ['*'],

@@ -11,7 +11,8 @@ class FakeServer {
   /// When true every call fails as if the phone had no signal.
   bool offline = false;
 
-  /// When true the server predates the slim shop read (answers 404 to it).
+  /// When true the server predates the slim shop read, signed-in devices and
+  /// Dashboard:today (answers 404/403 to them).
   bool oldServer = false;
 
   /// Sign-ins listed by task/Auth/sessions; endSession removes one.
@@ -73,7 +74,43 @@ class FakeServer {
             'total_paid_month': 210000,
           },
         ]);
+      case 'list/Dashboard:today':
+        if (oldServer) {
+          return http.Response(
+            jsonEncode({'success': false, 'message': 'No access.'}),
+            403,
+          );
+        }
+        return _ok([
+          {
+            'bill_count': 1,
+            'total_sales': '1200.00',
+            'total_collected': '1200.00',
+          },
+        ], total: 1);
       case 'list/Invoice':
+        if (req.url.queryParameters['filter.unpaid'] == '1') {
+          return _ok([
+            {
+              'id': 21,
+              'number': 'INV-0021',
+              'total': 500,
+              'amount_due': 500,
+              'status': 'sent',
+              'client_name': 'Kumar Traders',
+              'issue_date': '2026-12-10',
+            },
+            {
+              'id': 22,
+              'number': 'INV-0022',
+              'total': 900,
+              'amount_due': 400,
+              'status': 'partial',
+              'client_name': 'Lakshmi Bakery',
+              'issue_date': '2026-12-09',
+            },
+          ], total: 2);
+        }
         if (req.url.queryParameters['filter.from_date'] != null) {
           return _ok([
             {'id': 1, 'total': 1200, 'status': 'paid'},

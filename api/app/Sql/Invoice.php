@@ -28,6 +28,8 @@ class Invoice extends Sql
             ->filter('i.business_id = {business_id}')
             ->filter('i.deleted_at IS NULL')
             ->filterOptional('i.status = {filter.status}')
+            // filter.unpaid=1: sent, part paid and overdue together ("all unpaid")
+            ->filterOptional("i.status IN ('sent', 'partial', 'overdue') AND {filter.unpaid} = 1")
             ->filterOptional('i.client_id = {filter.client_id}')
             ->filterOptional('i.invoice_type = {filter.invoice_type}')
             ->filterOptional('i.financial_year = {filter.financial_year}')
