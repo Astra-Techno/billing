@@ -7,9 +7,11 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { useTour } from '../../composables/useTour'
 import { useListRefresh } from '../../composables/useListRefresh'
+import { useBusinessStore } from '../../stores/business'
 
 const router    = useRouter()
 const authStore = useAuthStore()
+const bizStore  = useBusinessStore()
 
 const { startTour, isTourSeen } = useTour('dashboard', [
   { target: '[data-tour="stat-cards"]',    title: 'Business Snapshot', text: 'Outstanding amounts, this month collections & expenses, and overdue alerts.' },
@@ -33,6 +35,68 @@ const recent         = ref([])
 const overdue        = ref([])
 const monthlyRevenue = ref([])
 const loading        = ref(true)
+
+// Phone home: what happened today
+const todayStats = ref({ sold: 0, soldCount: 0, collected: 0, ready: false })
+
+function ymd(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function lateDays(due) {
+  if (!due) return 0
+  const d = new Date(String(due).slice(0, 10) + 'T00:00:00')
+  if (isNaN(d)) return 0
+  const now = new Date(); now.setHours(0, 0, 0, 0)
+  return Math.max(0, Math.round((now - d) / 86400000))
+}
+
+async function loadToday() {
+  const t = ymd(new Date())
+  const range = { 'filter.from_date': t, 'filter.to_date': t, limit: 200 }
+  const [iR, pR] = await Promise.allSettled([list('Invoice', range), list('Payment', range)])
+  const invs = iR.status === 'fulfilled' ? (iR.value.data?.data || []) : []
+  const pays = pR.status === 'fulfilled' ? (pR.value.data?.data || []) : []
+  const billed = invs.filter(i => !['draft', 'cancelled'].includes(i.status))
+  todayStats.value = {
+    sold:      billed.reduce((sum, i) => sum + parseFloat(i.total || 0), 0),
+    soldCount: billed.length,
+    collected: pays.reduce((sum, p) => sum + parseFloat(p.amount || 0), 0),
+    ready:     true,
+  }
+}
+
+// Phone home: the few things that need the owner, most urgent first
+const needsYou = computed(() => {
+  const rows = [...overdue.value]
+    .sort((a, b) => lateDays(b.due_date) - lateDays(a.due_date))
+    .slice(0, 3)
+    .map(inv => ({
+      key:   'inv-' + inv.id,
+      title: inv.client_name || 'Customer',
+      text:  `${inr(inv.amount_due || 0)} · ${lateDays(inv.due_date)} day${lateDays(inv.due_date) === 1 ? '' : 's'} late`,
+      tone:  'late',
+      to:    `/invoices/${inv.id}`,
+    }))
+  if (stats.value.draft_count > 0) {
+    rows.push({
+      key:   'drafts',
+      title: `${stats.value.draft_count} draft invoice${stats.value.draft_count === 1 ? '' : 's'}`,
+      text:  'Not sent to the customer yet',
+      tone:  'draft',
+      to:    '/invoices?status=draft',
+    })
+  }
+  return rows
+})
+
+const phoneActions = computed(() => [
+  { label: 'New invoice', path: '/invoices/new', icon: 'M12 4v16m8-8H4' },
+  { label: 'Quick sale',  path: '/pos',          icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z' },
+  bizStore.isEnabled('expenses')
+    ? { label: 'Add expense', path: '/expenses/new', icon: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z' }
+    : { label: 'Add customer', path: '/clients/new', icon: 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' },
+])
 
 const monthLabel = computed(() =>
   new Date().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
@@ -77,6 +141,7 @@ async function load() {
     monthlyRevenue.value = mR.data?.data || []
     stats.value.overdue_amount = overdue.value.reduce((sum, inv) => sum + parseFloat(inv.amount_due || 0), 0)
   } catch {}
+  loadToday().catch(() => {})
   loading.value = false
   setTimeout(() => { if (!isTourSeen() && !loading.value) startTour() }, 800)
 }
@@ -118,27 +183,29 @@ const quickActions = [
       </div>
 
       <!-- ── Mobile hero ── -->
-      <div class="lg:hidden mb-5" @click="router.push('/invoices?status=sent')">
+      <div class="lg:hidden mb-4" role="link" tabindex="0"
+        @click="router.push(stats.overdue_count > 0 ? '/invoices?status=overdue' : '/invoices?status=sent')"
+        @keydown.enter="router.push(stats.overdue_count > 0 ? '/invoices?status=overdue' : '/invoices?status=sent')">
         <div class="gpay-hero-balance">
           <div class="relative z-10">
             <div class="flex items-start justify-between">
-              <p class="text-white/80 text-sm font-medium">Outstanding to collect</p>
+              <p class="text-white/90 text-sm font-medium">To collect</p>
               <span v-if="stats.overdue_count > 0"
-                class="text-[10px] font-bold uppercase tracking-wide bg-white/20 px-2 py-1 rounded-full">
-                {{ stats.overdue_count }} overdue
+                class="text-xs font-semibold bg-white/20 px-2.5 py-1 rounded-full">
+                {{ stats.overdue_count }} late
               </span>
             </div>
             <p class="text-3xl font-bold text-white mt-2 tabular-nums">{{ inr(stats.total_outstanding || 0) }}</p>
-            <p class="text-white/60 text-xs mt-1">
-              {{ stats.pending_count || 0 }} invoice{{ stats.pending_count === 1 ? '' : 's' }} awaiting payment
+            <p class="text-white/80 text-sm mt-1">
+              {{ stats.pending_count || 0 }} unpaid invoice{{ stats.pending_count === 1 ? '' : 's' }}
             </p>
             <div class="flex gap-6 mt-4 pt-4 border-t border-white/15">
               <div>
-                <p class="text-white/60 text-[11px] font-medium uppercase tracking-wide">Collected · {{ monthLabel }}</p>
+                <p class="text-white/80 text-xs font-medium">Collected in {{ monthLabel }}</p>
                 <p class="text-lg font-bold text-white tabular-nums mt-0.5">{{ inrCompact(stats.total_paid_month || 0) }}</p>
               </div>
               <div>
-                <p class="text-white/60 text-[11px] font-medium uppercase tracking-wide">Expenses · {{ monthLabel }}</p>
+                <p class="text-white/80 text-xs font-medium">Spent in {{ monthLabel }}</p>
                 <p class="text-lg font-bold text-white tabular-nums mt-0.5">{{ inrCompact(stats.total_expenses_month || 0) }}</p>
               </div>
             </div>
@@ -146,8 +213,50 @@ const quickActions = [
         </div>
       </div>
 
-      <!-- ── Stat cards ── -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 mb-5" data-tour="stat-cards">
+      <!-- ── Phone: today ── -->
+      <div class="lg:hidden grid grid-cols-2 gap-3 mb-4">
+        <div class="bg-white border border-gray-200 rounded-xl p-4">
+          <p class="text-sm text-gray-600">Sold today</p>
+          <p class="text-xl font-bold text-gray-900 tabular-nums mt-1">{{ todayStats.ready ? inr(todayStats.sold) : '…' }}</p>
+          <p class="text-xs text-gray-500 mt-0.5">{{ todayStats.soldCount }} bill{{ todayStats.soldCount === 1 ? '' : 's' }}</p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-xl p-4">
+          <p class="text-sm text-gray-600">Collected today</p>
+          <p class="text-xl font-bold text-emerald-700 tabular-nums mt-1">{{ todayStats.ready ? inr(todayStats.collected) : '…' }}</p>
+          <p class="text-xs text-gray-500 mt-0.5">Cash, UPI and bank</p>
+        </div>
+      </div>
+
+      <!-- ── Phone: three main actions ── -->
+      <div class="lg:hidden grid grid-cols-3 gap-2 mb-5">
+        <button v-for="a in phoneActions" :key="a.path" type="button" @click="router.push(a.path)"
+          class="min-h-[72px] rounded-xl bg-white border border-gray-200 flex flex-col items-center justify-center gap-1.5 active:bg-primary-50">
+          <span class="w-9 h-9 rounded-full bg-primary-50 text-primary-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="a.icon"/></svg>
+          </span>
+          <span class="text-[13px] font-semibold text-gray-800">{{ a.label }}</span>
+        </button>
+      </div>
+
+      <!-- ── Phone: needs you ── -->
+      <div v-if="!loading" class="lg:hidden mb-5">
+        <h2 class="text-base font-semibold text-gray-900 mb-2">Needs you</h2>
+        <div v-if="needsYou.length" class="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100 overflow-hidden">
+          <button v-for="row in needsYou" :key="row.key" type="button" @click="router.push(row.to)"
+            class="w-full min-h-[56px] px-4 py-3 flex items-center gap-3 text-left active:bg-gray-50">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" :class="row.tone === 'late' ? 'bg-red-500' : 'bg-amber-400'"></span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-[15px] font-medium text-gray-900 truncate">{{ row.title }}</span>
+              <span class="block text-sm" :class="row.tone === 'late' ? 'text-red-600' : 'text-gray-600'">{{ row.text }}</span>
+            </span>
+            <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+        <p v-else class="bg-white border border-gray-200 rounded-xl px-4 py-4 text-sm text-gray-600">Nothing is late and there are no drafts. You're all caught up.</p>
+      </div>
+
+      <!-- ── Stat cards (desktop; the phone uses the blocks above) ── -->
+      <div class="hidden lg:grid lg:grid-cols-4 gap-3 lg:gap-4 mb-5" data-tour="stat-cards">
 
         <!-- Outstanding -->
         <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-soft cursor-pointer hover:border-indigo-200 hover:shadow-gpay transition-all"
@@ -224,7 +333,7 @@ const quickActions = [
 
       <!-- Draft hint -->
       <div v-if="!loading && stats.draft_count > 0"
-        class="mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-amber-50 border border-amber-100 cursor-pointer hover:bg-amber-100/80 transition-colors"
+        class="mb-4 hidden lg:flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-amber-50 border border-amber-100 cursor-pointer hover:bg-amber-100/80 transition-colors"
         @click="router.push('/invoices?status=draft')">
         <p class="text-sm text-amber-800">
           <span class="font-semibold">{{ stats.draft_count }} draft invoice{{ stats.draft_count === 1 ? '' : 's' }}</span>
@@ -269,7 +378,7 @@ const quickActions = [
         </div>
 
         <!-- Quick actions -->
-        <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-soft" data-tour="quick-actions">
+        <div class="hidden lg:block bg-white border border-gray-200 rounded-xl p-5 shadow-soft" data-tour="quick-actions">
           <p class="text-sm font-semibold text-gray-900 mb-4">Quick Actions</p>
           <div class="space-y-2">
             <button v-for="action in quickActions" :key="action.path"
@@ -293,7 +402,7 @@ const quickActions = [
             :class="availableBalance >= 0 ? 'bg-emerald-50 border-emerald-100' : 'bg-red-50 border-red-100'">
             <p class="text-[10px] font-bold uppercase tracking-wide mb-1"
               :class="availableBalance >= 0 ? 'text-emerald-600' : 'text-red-600'">
-              Available Balance
+              Collected minus expenses
             </p>
             <p class="text-lg font-bold tabular-nums"
               :class="availableBalance >= 0 ? 'text-emerald-700' : 'text-red-700'">
@@ -301,7 +410,7 @@ const quickActions = [
             </p>
             <p class="text-[11px] mt-0.5"
               :class="availableBalance >= 0 ? 'text-emerald-500' : 'text-red-500'">
-              Total collected − total expenses
+              All payments received less all expenses. This is not your bank balance.
             </p>
           </div>
         </div>
