@@ -139,7 +139,7 @@ function exportPdf() {
   .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; background: #f9fafb; page-break-inside: avoid; }
   .card h3 { margin-top: 0; }
   .tip { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
-  .tip strong { color: #1d4ed8; }
+  .tip strong { color: rgb(var(--brand-700)); }
   .warn { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
   .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
   .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; }

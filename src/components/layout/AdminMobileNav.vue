@@ -62,7 +62,7 @@ async function logout() {
 <style scoped>
 .nav-item .icon-wrap { color: #9ca3af; }
 .nav-item .label { color: #9ca3af; }
-.nav-item.active .icon-wrap { background: #eef2ff; color: #4f46e5; }
-.nav-item.active .label { color: #4f46e5; }
+.nav-item.active .icon-wrap { background: rgb(var(--brand-50)); color: rgb(var(--brand-600)); }
+.nav-item.active .label { color: rgb(var(--brand-600)); }
 .nav-item:not(.active):active .icon-wrap { background: #f3f4f6; }
 </style>

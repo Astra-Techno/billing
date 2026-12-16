@@ -1,3 +1,37 @@
+/* ── Design tokens ────────────────────────────────────────────────
+   One place for the brand colour and the basics every screen shares.
+   Tailwind's primary-* (and indigo-*) read these, so changing
+   --brand-* here recolours the whole app. Values are "R G B" so
+   Tailwind opacity modifiers (bg-primary-600/20) keep working. */
+:root {
+  --brand-50:  238 242 255;
+  --brand-100: 224 231 255;
+  --brand-200: 199 210 254;
+  --brand-300: 165 180 252;
+  --brand-400: 129 140 248;
+  --brand-500: 99 102 241;
+  --brand-600: 79 70 229;   /* main brand colour: buttons, links, headers */
+  --brand-700: 67 56 202;
+  --brand-800: 55 48 163;
+  --brand-900: 49 46 129;
+
+  --ui-ink:        17 24 39;    /* headings and amounts */
+  --ui-ink-soft:   55 65 81;    /* body text */
+  --ui-ink-muted:  107 114 128; /* secondary text, never lighter than this */
+  --ui-line:       229 231 235; /* borders and dividers */
+  --ui-surface:    255 255 255;
+  --ui-surface-dim: 249 250 251;
+
+  --ui-success: 5 150 105;
+  --ui-warning: 180 83 9;
+  --ui-danger:  220 38 38;
+
+  --ui-radius-sm: 8px;
+  --ui-radius-md: 12px;
+  --ui-radius-lg: 16px;
+  --ui-tap-min:   44px;         /* smallest touch target */
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -38,7 +72,7 @@
   .btn:active { transform: scale(0.97); }
   .btn-primary {
     @apply btn text-white shadow-premium;
-    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 50%, #4338ca 100%);
+    background: linear-gradient(135deg, rgb(var(--brand-500)) 0%, rgb(var(--brand-600)) 50%, rgb(var(--brand-700)) 100%);
   }
   .btn-primary:hover { filter: brightness(1.08); box-shadow: 0 6px 24px rgba(99,102,241,0.4); }
   .btn-outline {
@@ -112,7 +146,7 @@
   }
   .gpay-hero-balance {
     @apply relative overflow-hidden rounded-gpay-2xl p-6 text-white cursor-pointer;
-    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 38%, #4338ca 70%, #312e81 100%);
+    background: linear-gradient(135deg, rgb(var(--brand-500)) 0%, rgb(var(--brand-600)) 38%, rgb(var(--brand-700)) 70%, rgb(var(--brand-900)) 100%);
     box-shadow: 0 12px 40px rgba(99,102,241,0.35), 0 4px 12px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.18);
   }
   .gpay-hero-balance::before {
@@ -148,7 +182,7 @@
   }
   .gpay-action-tile-icon {
     @apply w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-soft;
-    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    background: linear-gradient(135deg, rgb(var(--brand-500)), rgb(var(--brand-600)));
   }
 
   .gpay-split-left { @apply bg-white border-r border-google-border flex flex-col shrink-0; }
@@ -163,14 +197,14 @@
   .gpay-list-item { @apply gpay-activity-row border-b border-google-divider last:border-0; }
   .gpay-list-item-active {
     @apply bg-primary-50/60;
-    box-shadow: inset 3px 0 0 #4f46e5;
+    box-shadow: inset 3px 0 0 rgb(var(--brand-600));
   }
 
   .gpay-section-card { @apply mx-4 rounded-gpay-2xl overflow-hidden card-premium; }
 
   .gpay-fab {
     @apply fixed z-40 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 lg:hidden w-14 h-14 rounded-2xl text-white flex items-center justify-center active:scale-95 transition-transform shadow-premium;
-    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    background: linear-gradient(135deg, rgb(var(--brand-500)), rgb(var(--brand-600)));
   }
 
   /* ── Desktop split-pane forms ── */
@@ -276,7 +310,7 @@
   }
   .app-main-scroll > * { max-width: 100%; overflow-x: hidden; }
 
-  ::selection { background-color: #e0e7ff; color: #3730a3; }
+  ::selection { background-color: rgb(var(--brand-100)); color: rgb(var(--brand-800)); }
   .tabular-nums { font-variant-numeric: tabular-nums; }
 
   @keyframes fadeInUp {
@@ -319,7 +353,7 @@
   .inv-page-title { @apply text-base font-bold text-gray-900 truncate; }
   .inv-btn-primary {
     @apply inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white transition disabled:opacity-50 disabled:cursor-not-allowed;
-    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    background: linear-gradient(135deg, rgb(var(--brand-500)) 0%, rgb(var(--brand-600)) 100%);
   }
   .inv-btn-primary:hover { filter: brightness(1.08); }
   .inv-btn-secondary {
@@ -425,7 +459,7 @@
 .dark .section-title, .dark .form-panel-title { @apply text-gray-400; }
 .dark .gpay-activity-row:hover  { @apply bg-gray-800; }
 .dark .gpay-list-item           { @apply border-gray-700/40; }
-.dark .gpay-list-item-active    { @apply bg-gray-800; box-shadow: inset 3px 0 0 #6366f1; }
+.dark .gpay-list-item-active    { @apply bg-gray-800; box-shadow: inset 3px 0 0 rgb(var(--brand-500)); }
 .dark .gpay-tabs       { @apply bg-gray-800; }
 .dark .gpay-tab-active { @apply bg-gray-700 text-primary-300; }
 .dark .gpay-tab-inactive { @apply text-gray-400; }
@@ -453,7 +487,7 @@
 .dark .form-footer-mobile { @apply bg-gray-900 border-gray-700; }
 .dark .gpay-section-card { @apply bg-gray-900 border-gray-700/50; }
 .dark .btn-outline { @apply border-gray-600 bg-gray-800 text-gray-300 hover:bg-gray-700 hover:border-gray-500; }
-.dark ::selection { background-color: #312e81; color: #c7d2fe; }
+.dark ::selection { background-color: rgb(var(--brand-900)); color: rgb(var(--brand-200)); }
 .dark .inv-body { background: #030712; }
 .dark .split-pane-right { @apply bg-gray-950; }
 .dark .split-pane-left  { @apply bg-gray-900 border-gray-700; }
