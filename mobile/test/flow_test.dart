@@ -165,7 +165,7 @@ void main() {
       expect(later.headers['X-Business-ID'], '5');
 
       // New bill: two rice, one oil.
-      await tester.tap(find.text('Bill'));
+      await tester.tap(find.byKey(const Key('nav-new-bill')));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, 'Add').first);
       await tester.pump();

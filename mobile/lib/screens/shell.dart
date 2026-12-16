@@ -7,7 +7,7 @@ import 'home_screen.dart';
 import 'more_screen.dart';
 import 'new_bill_screen.dart';
 
-/// Bottom tabs: Home, Bills, the big New bill action, Customers, More.
+/// Bottom tabs: Home, Bills, the New bill button, Customers, More.
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
@@ -42,83 +42,40 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
-          height: 72,
+          height: 76,
+          padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
           decoration: const BoxDecoration(
             color: Colors.white,
             border: Border(top: BorderSide(color: AppColors.line)),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _NavItem(
-                icon: Icons.home_rounded,
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home_rounded,
                 label: 'Home',
                 active: _tab == 0,
                 onTap: () => _go(0),
               ),
               _NavItem(
-                icon: Icons.receipt_long_rounded,
+                icon: Icons.receipt_long_outlined,
+                activeIcon: Icons.receipt_long_rounded,
                 label: 'Bills',
                 active: _tab == 1,
                 onTap: () => _go(1),
               ),
-              Expanded(
-                child: Center(
-                  child: Semantics(
-                    button: true,
-                    label: 'New bill',
-                    child: InkWell(
-                      onTap: _newBill,
-                      borderRadius: BorderRadius.circular(99),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(99),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x332945E6),
-                              blurRadius: 12,
-                              offset: Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.add_rounded,
-                                color: Colors.white,
-                                size: 22,
-                              ),
-                              SizedBox(width: 2),
-                              Text(
-                                'Bill',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              Expanded(child: _NewBillButton(onTap: _newBill)),
               _NavItem(
-                icon: Icons.people_alt_rounded,
+                icon: Icons.people_alt_outlined,
+                activeIcon: Icons.people_alt_rounded,
                 label: 'Customers',
                 active: _tab == 2,
                 onTap: () => _go(2),
               ),
               _NavItem(
-                icon: Icons.menu_rounded,
+                icon: Icons.grid_view_outlined,
+                activeIcon: Icons.grid_view_rounded,
                 label: 'More',
                 active: _tab == 3,
                 onTap: () => _go(3),
@@ -131,35 +88,97 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
+/// The centre action: a blue rounded square with a plus, labelled New bill.
+class _NewBillButton extends StatelessWidget {
+  const _NewBillButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'New bill',
+      excludeSemantics: true,
+      child: InkWell(
+        key: const Key('nav-new-bill'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Column(
+          children: [
+            Container(
+              width: 48,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x472945E6),
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.add_rounded,
+                color: Colors.white,
+                size: 26,
+              ),
+            ),
+            const SizedBox(height: 3),
+            const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'New bill',
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,
+    required this.activeIcon,
     required this.label,
     required this.active,
     required this.onTap,
   });
 
   final IconData icon;
+  final IconData activeIcon;
   final String label;
   final bool active;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : AppColors.muted;
+    final color = active ? AppColors.primary : const Color(0xFF6B7280);
     return Expanded(
       child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 56,
+              height: 30,
               decoration: BoxDecoration(
                 color: active ? AppColors.primarySoft : Colors.transparent,
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: BorderRadius.circular(15),
               ),
-              child: Icon(icon, color: color, size: 24),
+              child: Icon(active ? activeIcon : icon, color: color, size: 23),
             ),
             const SizedBox(height: 4),
             FittedBox(
