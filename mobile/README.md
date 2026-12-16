@@ -63,8 +63,9 @@ Needs Flutter 3.50 or newer.
 
 ## Release
 
-`store/RELEASE.md` walks through a Play Store release: the decisions only the owner can make
-(Play account, final package name), making the upload key, building the app bundle and what to test
+`store/RELEASE.md` walks through a Play Store release on the owner's personal Play account: the
+decisions still open (final package name), what a personal account shows and its 12-tester, 14-day
+closed test before production, making the upload key, building the app bundle and what to test
 on a real phone first. Release builds are signed with the key named in `android/key.properties`
 (copy `android/key.properties.example`; it stays out of git) and fall back to debug keys with a
 warning when that file is missing. `store/` also holds drafts of the English and Tamil listing, the

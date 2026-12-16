@@ -1,11 +1,13 @@
 # AI Billing app: privacy policy (draft)
 
-> Draft for the owner. Fill in the parts in square brackets, have it checked,
-> and publish it on the company's website. Play needs its public address.
+> Draft for the owner. The app is published from a personal Play account, so
+> the developer here is a person, not the company. Fill in the parts in square
+> brackets, have it checked, and publish it on a public web page. Play needs
+> its address.
 
 Last updated: [date]
 
-[Company name] ("we") makes the AI Billing Android app. This policy explains
+[Developer name] ("we") publishes the AI Billing Android app. This policy explains
 what the app does with information.
 
 ## Who the app is for
@@ -54,4 +56,4 @@ The app is a business tool and is not meant for children.
 
 ## Contact
 
-[Company name], [address], [support email]
+[Developer name], [support email]
