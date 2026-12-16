@@ -24,6 +24,16 @@ void main() {
       'price_includes_tax': 1,
     }, buying: true);
     expect(bought.unitPrice, 350);
+
+    // With no purchase price, buying starts from the selling price before tax.
+    final noCost = LineItem.fromProduct({
+      'id': 11,
+      'price': 420,
+      'purchase_price': 0,
+      'gst_rate': 5,
+      'price_includes_tax': 1,
+    }, buying: true);
+    expect(noCost.unitPrice, 400);
   });
 
   test('typed lines leave out the item id and batch unless asked', () {

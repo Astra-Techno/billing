@@ -5,6 +5,9 @@ import '../../theme.dart';
 import 'challans.dart';
 import 'credit_notes.dart';
 import 'products_screen.dart';
+import 'purchase_orders.dart';
+import 'purchase_returns.dart';
+import 'purchases.dart';
 import 'quotes.dart';
 import 'stock_screen.dart';
 
@@ -44,6 +47,32 @@ List<(String Function(), List<OfficeLink>)> officeGroups() => [
         () => t('Delivery challans'),
         () => t('Goods sent out before the bill'),
         () => const ChallansScreen(),
+      ),
+    ],
+  ),
+  (
+    () => t('Purchases'),
+    [
+      OfficeLink(
+        'office-purchases',
+        Icons.shopping_cart_outlined,
+        () => t('Purchase bills'),
+        () => t('Bills from suppliers, stock in and payments'),
+        () => const PurchasesScreen(),
+      ),
+      OfficeLink(
+        'office-orders',
+        Icons.assignment_outlined,
+        () => t('Purchase orders'),
+        () => t('Orders sent to suppliers'),
+        () => const PurchaseOrdersScreen(),
+      ),
+      OfficeLink(
+        'office-purchase-returns',
+        Icons.keyboard_return_rounded,
+        () => t('Purchase returns'),
+        () => t('Goods sent back to suppliers'),
+        () => const PurchaseReturnsScreen(),
       ),
     ],
   ),
