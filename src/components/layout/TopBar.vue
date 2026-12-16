@@ -42,7 +42,7 @@ const quickActions = computed(() => {
   if (q.includes('expense') || q.includes('spend'))
     actions.push({ label: 'Record Expense', icon: 'M12 4v16m8-8H4', path: '/expenses/new' })
   if (q.includes('client') || q.includes('customer'))
-    actions.push({ label: 'Add New Client', icon: 'M12 4v16m8-8H4', path: '/clients/new' })
+    actions.push({ label: 'Add new customer', icon: 'M12 4v16m8-8H4', path: '/clients/new' })
   if (q.includes('product') || q.includes('service'))
     actions.push({ label: 'Add New Product', icon: 'M12 4v16m8-8H4', path: '/products/new' })
   if (q.includes('setting'))
@@ -194,7 +194,7 @@ const avatarColor = name => avatarColors[(name?.charCodeAt(0) || 0) % avatarColo
 
               <!-- Bills section -->
               <div v-if="bills.length">
-                <div class="px-4 pt-3 pb-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Bills</div>
+                <div class="px-4 pt-3 pb-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Invoices</div>
                 <div v-for="inv in bills" :key="'inv-' + inv.id"
                   class="flex items-center gap-3 px-4 py-2.5 hover:bg-primary-50/60 cursor-pointer transition-colors group"
                   @click="go('/invoices/' + inv.id)">

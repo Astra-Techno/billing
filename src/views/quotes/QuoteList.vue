@@ -132,7 +132,7 @@ const avatarColor  = name => avatarColors[(name?.charCodeAt(0) || 0) % avatarCol
       <div class="px-5 py-4 border-b border-gray-200/60 bg-white/60 backdrop-blur-md sticky top-0 z-10">
         <!-- Header & Actions -->
         <div class="flex justify-between items-center mb-4">
-            <h2 class="font-bold text-gray-900 text-sm tracking-tight flex items-center gap-2">Quotations <HelpIcon section="quotes" class="w-3.5 h-3.5" /></h2>
+            <h2 class="font-bold text-gray-900 text-sm tracking-tight flex items-center gap-2">Quotes <HelpIcon section="quotes" class="w-3.5 h-3.5" /></h2>
             <div class="flex gap-2">
                 <!-- Search Toggle -->
                 <button @click="showFilters = !showFilters" class="w-7 h-7 bg-white border border-gray-200/80 shadow-sm hover:shadow hover:border-gray-300 rounded-lg flex items-center justify-center transition-all" :class="showFilters ? 'text-primary-600 border-primary-200 bg-primary-50' : 'text-gray-600'">

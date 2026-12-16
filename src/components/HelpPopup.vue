@@ -5,13 +5,13 @@ const { helpSection, closeHelp } = useHelp()
 
 const titles = {
   dashboard:      { label: 'Dashboard',              color: 'bg-blue-100 text-blue-600' },
-  bills:          { label: 'Bills / Invoices',        color: 'bg-primary-100 text-primary-600' },
-  quotes:         { label: 'Quotations',              color: 'bg-primary-100 text-primary-600' },
+  bills:          { label: 'Invoices',                color: 'bg-primary-100 text-primary-600' },
+  quotes:         { label: 'Quotes',                  color: 'bg-primary-100 text-primary-600' },
   customers:      { label: 'Customers',               color: 'bg-purple-100 text-purple-600' },
   expenses:       { label: 'Expenses',                color: 'bg-orange-100 text-orange-600' },
   products:       { label: 'Products & Services',     color: 'bg-emerald-100 text-emerald-600' },
   returns:        { label: 'Returns & Adjustments',   color: 'bg-red-100 text-red-500' },
-  gst:            { label: 'GST Filing',              color: 'bg-teal-100 text-teal-600' },
+  gst:            { label: 'GST returns',             color: 'bg-teal-100 text-teal-600' },
   reports:        { label: 'Reports',                 color: 'bg-violet-100 text-violet-600' },
   settings:       { label: 'Settings',                color: 'bg-gray-100 text-gray-600' },
   team:           { label: 'Team & Staff Access',     color: 'bg-primary-100 text-primary-600' },
@@ -61,12 +61,12 @@ const titles = {
                 <p class="text-xs text-red-600">Invoices past their due date. Tap the WhatsApp button to send a reminder instantly.</p>
               </div>
               <div class="bg-gray-50 rounded-xl p-3">
-                <p class="font-semibold text-gray-800 text-xs mb-1">Recent Bills</p>
+                <p class="font-semibold text-gray-800 text-xs mb-1">Recent invoices</p>
                 <p class="text-xs text-gray-600">Your latest invoices. Tap any bill to open it directly.</p>
               </div>
               <div class="bg-amber-50 rounded-xl p-3">
                 <p class="font-semibold text-amber-800 text-xs mb-1">Quick Actions</p>
-                <p class="text-xs text-amber-700">Shortcuts to New Bill, New Quote, Add Customer, Expenses, Products, and GST Filing.</p>
+                <p class="text-xs text-amber-700">Shortcuts to New invoice, New quote, Add customer, Expenses, Products, and GST returns.</p>
               </div>
             </div>
             <div class="bg-green-50 border border-green-100 rounded-xl p-3 flex gap-2">
@@ -81,7 +81,7 @@ const titles = {
             <div>
               <p class="font-semibold text-gray-800 mb-2">How to create a bill</p>
               <ol class="space-y-2">
-                <li v-for="(s, i) in ['Tap New Bill from the bottom menu or the + button.','Select your customer (or add new on the spot).','Add items — type product name to auto-fill rate & GST.','Set invoice date and due date. Number is auto-generated.','Tap Save Invoice — your GST bill is ready!']"
+                <li v-for="(s, i) in ['Tap the + button and choose New invoice.','Select your customer (or add new on the spot).','Add items — type product name to auto-fill rate & GST.','Set invoice date and due date. Number is auto-generated.','Tap Save Invoice — your GST bill is ready!']"
                   :key="i" class="flex gap-2 text-xs text-gray-600">
                   <span class="w-5 h-5 rounded-full bg-primary-100 text-primary-700 font-bold flex items-center justify-center shrink-0 text-[10px]">{{i+1}}</span>
                   <span>{{s}}</span>

@@ -71,7 +71,7 @@ const tabs = [
   { key: 'features',  label: 'Features',     icon: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
   { key: 'gst',       label: 'GST Details',  icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
   { key: 'bank',      label: 'Payment Info', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
-  { key: 'invoice',   label: 'Bill Settings',icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z' },
+  { key: 'invoice',   label: 'Invoice settings',icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z' },
   { key: 'tax_rates', label: 'Tax Rates',    icon: 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z' },
   ...(can('team') ? [{ key: 'team', label: 'Team', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' }] : []),
   { key: 'profile',   label: 'My Profile',   icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
@@ -85,7 +85,7 @@ const featureToggles = [
   { key: 'purchases',        label: 'Purchase Bills',      desc: 'Record supplier bills, post stock inward, and track payments' },
   { key: 'purchase_orders',  label: 'Purchase Orders',     desc: 'Create orders for your suppliers when buying goods' },
   { key: 'delivery_challans',label: 'Delivery Challans',   desc: 'Track goods shipped to clients with delivery proof' },
-  { key: 'credit_notes',     label: 'Credit / Debit Notes',desc: 'Issue refunds or additional charges against invoices' },
+  { key: 'credit_notes',     label: 'Credit notes',desc: 'Issue refunds or additional charges against invoices' },
   { key: 'timesheets',       label: 'Timesheets',          desc: 'Log billable hours and track time spent on projects' },
   { key: 'gst_returns',      label: 'GST Returns',         desc: 'View GST filing summaries (GSTR-1, HSN, etc.)' },
   { key: 'reports',          label: 'Reports & Analytics',  desc: 'Revenue, ageing, P&L, and payment collection reports' },
@@ -1479,7 +1479,7 @@ async function saveSequences() {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(label, type) in { invoice: 'Invoice / Bill', quote: 'Quotation', credit_note: 'Credit Note', po: 'Purchase Order', dc: 'Delivery Challan', pi: 'Purchase Bill', pr: 'Purchase Return' }" :key="type" class="border-b border-gray-100">
+              <tr v-for="(label, type) in { invoice: 'Invoice', quote: 'Quote', credit_note: 'Credit Note', po: 'Purchase Order', dc: 'Delivery Challan', pi: 'Purchase Bill', pr: 'Purchase Return' }" :key="type" class="border-b border-gray-100">
                 <td class="py-2.5 pr-3 text-gray-700">{{ label }}</td>
                 <td class="py-2.5 pr-3"><input v-model="sequences[type].prefix" type="text" class="form-input w-20 text-center uppercase" /></td>
                 <td class="py-2.5 pr-3"><input v-model.number="sequences[type].next_number" type="number" min="1" class="form-input w-24" placeholder="1" /></td>
@@ -1495,7 +1495,7 @@ async function saveSequences() {
           </button>
         </div>
         <div>
-          <h2 class="section-title mb-0 pt-2">Default Message on Bills</h2>
+          <h2 class="section-title mb-0 pt-2">Default message on invoices</h2>
           <p class="text-xs text-gray-400 mt-0.5">These are pre-filled every time you create a new bill</p>
         </div>
         <div>
@@ -1508,7 +1508,7 @@ async function saveSequences() {
         </div>
         <div class="pt-2">
           <button @click="saveInvoice" :disabled="saving" class="btn-primary w-full sm:w-auto">
-            {{ saving ? 'Saving…' : 'Save Bill Settings' }}
+            {{ saving ? 'Saving…' : 'Save invoice settings' }}
           </button>
         </div>
         <div class="pt-4 border-t border-gray-100">

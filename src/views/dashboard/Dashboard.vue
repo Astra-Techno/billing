@@ -89,7 +89,7 @@ const statusConfig = {
   draft:     { label: 'Draft',    cls: 'badge-gray'   },
   overdue:   { label: 'Overdue',  cls: 'badge-red'    },
   partial:   { label: 'Partial',  cls: 'badge-yellow' },
-  cancelled: { label: 'Void',     cls: 'badge-gray'   },
+  cancelled: { label: 'Cancelled',     cls: 'badge-gray'   },
 }
 
 const firstName = computed(() => authStore.user?.name?.split(' ')[0] || 'there')
@@ -97,7 +97,7 @@ const firstName = computed(() => authStore.user?.name?.split(' ')[0] || 'there')
 const quickActions = [
   { label: 'New Invoice',  path: '/invoices/new', color: 'bg-indigo-500',  icon: 'M12 4v16m8-8H4' },
   { label: 'New Quote',    path: '/quotes/new',   color: 'bg-violet-500',  icon: 'M12 4v16m8-8H4' },
-  { label: 'Add Client',   path: '/clients/new',  color: 'bg-cyan-500',    icon: 'M12 4v16m8-8H4' },
+  { label: 'Add customer', path: '/clients/new',  color: 'bg-cyan-500',    icon: 'M12 4v16m8-8H4' },
   { label: 'Add Expense',  path: '/expenses/new', color: 'bg-rose-500',    icon: 'M12 4v16m8-8H4' },
 ]
 </script>
@@ -350,7 +350,7 @@ const quickActions = [
             <thead>
               <tr class="bg-gray-50 border-b border-gray-100">
                 <th class="px-5 py-2.5 text-left text-[11px] font-bold text-gray-400 uppercase tracking-wider">Invoice</th>
-                <th class="px-4 py-2.5 text-left text-[11px] font-bold text-gray-400 uppercase tracking-wider hidden sm:table-cell">Client</th>
+                <th class="px-4 py-2.5 text-left text-[11px] font-bold text-gray-400 uppercase tracking-wider hidden sm:table-cell">Customer</th>
                 <th class="px-4 py-2.5 text-left text-[11px] font-bold text-gray-400 uppercase tracking-wider hidden md:table-cell">Date</th>
                 <th class="px-4 py-2.5 text-right text-[11px] font-bold text-gray-400 uppercase tracking-wider">Amount</th>
                 <th class="px-5 py-2.5 text-center text-[11px] font-bold text-gray-400 uppercase tracking-wider">Status</th>
