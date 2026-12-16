@@ -9,8 +9,12 @@ import '../core/format.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/form_bits.dart';
+import 'office/customer_form_screen.dart';
+import 'office/invoice_form_screen.dart';
+import 'office/statement_screen.dart';
 import 'bill_detail_screen.dart';
-import 'customer_picker.dart';
+import '../core/strings.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -76,21 +80,21 @@ class _CustomersScreenState extends State<CustomersScreen> {
   }
 
   Future<void> _add() async {
-    final created = await showAddCustomer(context);
-    if (created != null) {
+    final id = await openCustomerForm(context);
+    if (id != null) {
       await _load();
-      if (mounted) showMessage(context, '${created['name']} added');
+      if (mounted) showMessage(context, t('Customer saved'));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Customers')),
+      appBar: AppBar(title: Text(t('Customers'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
         icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('Add'),
+        label: Text(t('Add')),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
@@ -115,8 +119,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'To collect from customers',
+                        Text(
+                          t('To collect from customers'),
                           style: TextStyle(color: AppColors.warn),
                         ),
                         Text(
@@ -140,8 +144,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 _debounce?.cancel();
                 _debounce = Timer(const Duration(milliseconds: 350), _load);
               },
-              decoration: const InputDecoration(
-                hintText: 'Search name or phone',
+              decoration: InputDecoration(
+                hintText: t('Search name or phone'),
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             ),
@@ -154,10 +158,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
             else if (_error != null)
               ErrorRetry(_error!, onRetry: _load)
             else if (_rows.isEmpty)
-              const EmptyNote(
-                'No customers yet.',
-                icon: Icons.people_alt_outlined,
-              )
+              EmptyNote(t('No customers yet.'), icon: Icons.people_alt_outlined)
             else
               Card(
                 child: Column(
@@ -186,8 +187,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                   fontWeight: FontWeight.w700,
                                 ),
                               )
-                            : const Text(
-                                'Settled',
+                            : Text(
+                                t('Settled'),
                                 style: TextStyle(color: AppColors.success),
                               ),
                       ),
@@ -212,12 +213,13 @@ class CustomerBillsScreen extends StatefulWidget {
 }
 
 class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
+  late Map<String, dynamic> _client = Map.of(widget.client);
   List<Map<String, dynamic>> _bills = [];
   bool _loading = true;
   String? _error;
 
   String get _mobile =>
-      '${widget.client['mobile'] ?? ''}'.replaceAll(RegExp(r'[^0-9]'), '');
+      '${_client['mobile'] ?? ''}'.replaceAll(RegExp(r'[^0-9]'), '');
 
   @override
   void initState() {
@@ -229,7 +231,7 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
     setState(() => _error = null);
     try {
       final res = await SessionScope.read(context).api.list('Invoice', {
-        'filter.client_id': widget.client['id'],
+        'filter.client_id': _client['id'],
         'sort_by': 'i.created_at',
         'sort_order': 'desc',
         'limit': 50,
@@ -252,31 +254,113 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
 
   /// Opens WhatsApp with a reminder the shop owner can edit and send themselves.
   Future<void> _remind() async {
-    final due = toNum(widget.client['outstanding_balance']);
+    final due = toNum(_client['outstanding_balance']);
     final shop = SessionScope.read(context).business?.name ?? 'our shop';
     final number = _mobile.length == 10 ? '91$_mobile' : _mobile;
     final text =
-        'Hello ${widget.client['name']}, a friendly reminder that ${inr(due)} '
+        'Hello ${_client['name']}, a friendly reminder that ${inr(due)} '
         'is pending at $shop. Thank you!';
     final uri = Uri.https('wa.me', '/$number', {'text': text});
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
-      showMessage(context, 'Could not open WhatsApp.', error: true);
+      showMessage(context, t('Could not open WhatsApp.'), error: true);
     }
+  }
+
+  int get _id => int.parse('${_client['id']}');
+
+  Future<void> _reloadClient() async {
+    try {
+      final c = await SessionScope.read(context).api
+          .item('Client', {'id': _id});
+      if (mounted) setState(() => _client = {..._client, ...c});
+    } on ApiException catch (_) {
+      // The page still shows what it had.
+    }
+  }
+
+  Future<void> _edit() async {
+    final saved = await openCustomerForm(context, id: _id);
+    if (saved != null) {
+      await _reloadClient();
+      if (mounted) showMessage(context, t('Customer saved'));
+    }
+  }
+
+  Future<void> _newBill() async {
+    await openInvoiceForm(context, client: _client);
+    await _load();
+  }
+
+  void _statement() => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) =>
+          StatementScreen(clientId: _id, name: '${_client['name']}'),
+    ),
+  );
+
+  Future<void> _remove() async {
+    final ok = await confirm(
+      context,
+      title: t('Remove {name}?', {'name': '${_client['name']}'}),
+      body: t(
+        'They leave your customer list. Their old bills and payments stay. '
+        'A customer with unpaid bills cannot be removed.',
+      ),
+      action: t('Remove'),
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    final nav = Navigator.of(context);
+    final done = await runTask(context, 'Client', 'delete', {'id': _id});
+    if (done == null || !mounted) return;
+    notifyBillsChanged();
+    showMessage(context, t('Customer removed'));
+    nav.pop();
   }
 
   Future<void> _call() async {
     if (!await launchUrl(Uri(scheme: 'tel', path: _mobile)) && mounted) {
-      showMessage(context, 'Could not start a call.', error: true);
+      showMessage(context, t('Could not start a call.'), error: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = widget.client;
+    final c = _client;
     final due = toNum(c['outstanding_balance']);
     return Scaffold(
-      appBar: AppBar(title: Text('${c['name']}')),
+      appBar: AppBar(
+        title: Text('${c['name']}'),
+        actions: [
+          IconButton(
+            key: const Key('customer-statement'),
+            tooltip: t('Statement'),
+            onPressed: _statement,
+            icon: const Icon(Icons.receipt_long_rounded),
+          ),
+          PopupMenuButton<String>(
+            key: const Key('customer-menu'),
+            onSelected: (v) => switch (v) {
+              'edit' => _edit(),
+              'bill' => _newBill(),
+              'remove' => _remove(),
+              _ => null,
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'edit', child: Text(t('Edit details'))),
+              PopupMenuItem(value: 'bill', child: Text(t('New invoice'))),
+              PopupMenuItem(
+                value: 'remove',
+                child: Text(
+                  t('Remove customer'),
+                  style: const TextStyle(color: AppColors.danger),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -296,7 +380,9 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
                       ),
                     const SizedBox(height: 8),
                     Text(
-                      due > 0 ? '${inr(due)} due' : 'Nothing due',
+                      due > 0
+                          ? t('{amount} due', {'amount': inr(due)})
+                          : t('Nothing due'),
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
@@ -311,7 +397,7 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
                             child: OutlinedButton.icon(
                               onPressed: _call,
                               icon: const Icon(Icons.call_rounded),
-                              label: const Text('Call'),
+                              label: Text(t('Call')),
                             ),
                           ),
                           if (due > 0) ...[
@@ -320,7 +406,7 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
                               child: FilledButton.icon(
                                 onPressed: _remind,
                                 icon: const Icon(Icons.chat_rounded),
-                                label: const Text('Remind'),
+                                label: Text(t('Remind')),
                               ),
                             ),
                           ],
@@ -331,7 +417,7 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
                 ),
               ),
             ),
-            const SectionTitle('Bills'),
+            SectionTitle(t('Bills')),
             if (_loading)
               const Padding(
                 padding: EdgeInsets.all(32),
@@ -340,7 +426,7 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
             else if (_error != null)
               ErrorRetry(_error!, onRetry: _load)
             else if (_bills.isEmpty)
-              const EmptyNote('No bills for this customer yet.')
+              EmptyNote(t('No bills for this customer yet.'))
             else
               Card(
                 child: Column(

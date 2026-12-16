@@ -41,6 +41,27 @@ class Dashboard extends Sql
             ->filter('b.id = {business_id}');
     }
 
+    // ── One day's sales (the phone's Home card) ───────────────
+    // The caller sends its own date, so a phone in another time zone from
+    // the server still gets its own "today". Drafts and cancelled bills are
+    // left out, as on the phone before.
+
+    public function today(array $input = []): Query
+    {
+        return (new Query('Dashboard.today'))
+            ->from('invoices i')
+            ->select('list', '
+                COUNT(*)                    AS bill_count,
+                COALESCE(SUM(i.total), 0)   AS total_sales,
+                COALESCE(SUM(i.amount_paid), 0) AS total_collected
+            ')
+            ->filter('i.business_id = {business_id}')
+            ->filter('i.deleted_at IS NULL')
+            ->filter("i.status NOT IN ('draft', 'cancelled')")
+            ->filter('i.issue_date = {filter.date}')
+            ->filterOptional('i.location_id IN ({user_location_ids})');
+    }
+
     // ── Summary counts & amounts ──────────────────────────────
 
     public function summary(array $input = []): Query

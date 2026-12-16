@@ -22,11 +22,13 @@ class ReadAccess
     public const POLICY = [
         // Reference data any member needs to fill a bill
         'Business.entity'         => ['*'],
+        'Business.counter'        => ['*'],
         'Client.all'              => ['*'],
         'Client.list'             => ['*'],
         'Client.options'          => ['*'],
         'Client.entity'           => ['*'],
         'Product.all'             => ['*'],
+        'Product.changes'         => ['*'],
         'Product.list'            => ['*'],
         'Product.options'         => ['*'],
         'Product.entity'          => ['*'],
@@ -40,6 +42,7 @@ class ReadAccess
         // Dashboard (every member sees it, as in the app)
         'Dashboard.stats'                => ['*'],
         'Dashboard.summary'              => ['*'],
+        'Dashboard.today'                => ['*'],
         'Dashboard.monthlyRevenue'       => ['*'],
         'Dashboard.topOutstandingClients'=> ['*'],
         'Dashboard.recentInvoices'       => ['*'],
@@ -66,6 +69,9 @@ class ReadAccess
         'DeliveryChallan.list'    => ['delivery_challans', 'invoices'],
         'DeliveryChallan.entity'  => ['delivery_challans', 'invoices'],
         'DeliveryChallan.items'   => ['delivery_challans', 'invoices'],
+        'CreditNote.list'         => ['credit_notes', 'invoices'],
+        'CreditNote.entity'       => ['credit_notes', 'invoices'],
+        'CreditNote.items'        => ['credit_notes', 'invoices'],
 
         'PurchaseOrder.list'      => ['purchase_orders', 'purchases'],
         'PurchaseOrder.entity'    => ['purchase_orders', 'purchases'],

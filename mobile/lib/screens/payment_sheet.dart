@@ -7,7 +7,9 @@ import '../core/format.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../core/strings.dart';
 
+/// Ways to record a payment. The label is English; show it with [t].
 const paymentMethods = <(String, String, IconData)>[
   ('cash', 'Cash', Icons.payments_outlined),
   ('upi', 'UPI', Icons.qr_code_2_rounded),
@@ -70,12 +72,14 @@ class _PaymentSheetState extends State<_PaymentSheet> {
   Future<void> _save() async {
     final amount = double.tryParse(_amount.text.trim()) ?? 0;
     if (amount <= 0) {
-      setState(() => _error = 'Enter the amount received.');
+      setState(() => _error = t('Enter the amount received.'));
       return;
     }
     if (amount > _due + 0.01) {
       setState(
-        () => _error = 'That is more than the ${inr(_due)} due on this bill.',
+        () => _error = t('That is more than the {amount} due on this bill.', {
+          'amount': inr(_due),
+        }),
       );
       return;
     }
@@ -116,13 +120,16 @@ class _PaymentSheetState extends State<_PaymentSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Record payment',
+          Text(
+            t('Record payment'),
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
-            '${inr(_due)} due on ${widget.bill['number'] ?? 'this bill'}',
+            t('{amount} due on {bill}', {
+              'amount': inr(_due),
+              'bill': widget.bill['number'] ?? t('this bill'),
+            }),
             style: const TextStyle(color: AppColors.muted),
           ),
           const SizedBox(height: 18),
@@ -133,9 +140,9 @@ class _PaymentSheetState extends State<_PaymentSheet> {
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
             ],
             style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               prefixText: '₹ ',
-              labelText: 'Amount received',
+              labelText: t('Amount received'),
             ),
           ),
           const SizedBox(height: 16),
@@ -150,7 +157,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                     size: 18,
                     color: _method == key ? AppColors.primary : AppColors.muted,
                   ),
-                  label: Text(label),
+                  label: Text(t(label)),
                   selected: _method == key,
                   showCheckmark: false,
                   onSelected: (_) => setState(() => _method = key),
@@ -163,8 +170,8 @@ class _PaymentSheetState extends State<_PaymentSheet> {
               controller: _reference,
               decoration: InputDecoration(
                 labelText: _method == 'upi'
-                    ? 'UPI reference (optional)'
-                    : 'Reference (optional)',
+                    ? t('UPI reference (optional)')
+                    : t('Reference (optional)'),
               ),
             ),
           ],
@@ -184,7 +191,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                       color: Colors.white,
                     ),
                   )
-                : const Text('Save payment'),
+                : Text(t('Save payment')),
           ),
         ],
       ),
@@ -198,5 +205,7 @@ Future<void> recordPaymentAndTell(
   Map<String, dynamic> bill,
 ) async {
   final saved = await showRecordPayment(context, bill);
-  if (saved == true && context.mounted) showMessage(context, 'Payment saved');
+  if (saved == true && context.mounted) {
+    showMessage(context, t('Payment saved'));
+  }
 }

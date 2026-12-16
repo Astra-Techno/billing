@@ -8,6 +8,8 @@ import '../core/format.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../core/strings.dart';
+import 'office/customer_form_screen.dart';
 
 class CustomerPick {
   const CustomerPick(this.client);
@@ -16,8 +18,12 @@ class CustomerPick {
 }
 
 /// Search existing customers or add a new one by name and phone.
+/// [supplier] words it for picking who the shop buys from (suppliers are
+/// kept with customers) and adds a new one with the full form.
 class CustomerPicker extends StatefulWidget {
-  const CustomerPicker({super.key});
+  const CustomerPicker({super.key, this.supplier = false});
+
+  final bool supplier;
 
   @override
   State<CustomerPicker> createState() => _CustomerPickerState();
@@ -66,6 +72,18 @@ class _CustomerPickerState extends State<CustomerPicker> {
   }
 
   Future<void> _addNew() async {
+    if (widget.supplier) {
+      final api = SessionScope.read(context).api;
+      final id = await openCustomerForm(context, supplier: true);
+      if (id == null || !mounted) return;
+      try {
+        final c = await api.item('Client', {'id': id});
+        if (mounted) Navigator.of(context).pop(CustomerPick({'id': id, ...c}));
+      } on ApiException catch (e) {
+        if (mounted) showMessage(context, e.message, error: true);
+      }
+      return;
+    }
     final created = await showAddCustomer(
       context,
       initialName: _search.text.trim(),
@@ -78,7 +96,11 @@ class _CustomerPickerState extends State<CustomerPicker> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose customer')),
+      appBar: AppBar(
+        title: Text(
+          widget.supplier ? t('Choose supplier') : t('Choose customer'),
+        ),
+      ),
       body: Column(
         children: [
           Padding(
@@ -90,8 +112,8 @@ class _CustomerPickerState extends State<CustomerPicker> {
                 _debounce?.cancel();
                 _debounce = Timer(const Duration(milliseconds: 300), _load);
               },
-              decoration: const InputDecoration(
-                hintText: 'Name or phone number',
+              decoration: InputDecoration(
+                hintText: t('Name or phone number'),
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             ),
@@ -102,8 +124,8 @@ class _CustomerPickerState extends State<CustomerPicker> {
               backgroundColor: AppColors.primary,
               child: Icon(Icons.person_add_alt_1_rounded, color: Colors.white),
             ),
-            title: const Text(
-              'Add new customer',
+            title: Text(
+              widget.supplier ? t('Add new supplier') : t('Add new customer'),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 color: AppColors.primary,
@@ -117,8 +139,8 @@ class _CustomerPickerState extends State<CustomerPicker> {
                 : _error != null
                 ? ErrorRetry(_error!, onRetry: _load)
                 : _rows.isEmpty
-                ? const EmptyNote(
-                    'No customer found.',
+                ? EmptyNote(
+                    t('No customer found.'),
                     icon: Icons.people_alt_outlined,
                   )
                 : ListView.builder(
@@ -136,7 +158,7 @@ class _CustomerPickerState extends State<CustomerPicker> {
                         subtitle: Text('${c['mobile'] ?? c['company'] ?? ''}'),
                         trailing: owes > 0
                             ? Text(
-                                '${inr(owes)} due',
+                                t('{amount} due', {'amount': inr(owes)}),
                                 style: const TextStyle(
                                   color: AppColors.warn,
                                   fontWeight: FontWeight.w600,
@@ -201,7 +223,7 @@ class _AddCustomerSheetState extends State<_AddCustomerSheet> {
     final name = _name.text.trim();
     final mobile = _mobile.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Enter the customer name.');
+      setState(() => _error = t('Enter the customer name.'));
       return;
     }
     setState(() {
@@ -237,8 +259,8 @@ class _AddCustomerSheetState extends State<_AddCustomerSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'New customer',
+          Text(
+            t('New customer'),
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 16),
@@ -246,7 +268,7 @@ class _AddCustomerSheetState extends State<_AddCustomerSheet> {
             controller: _name,
             autofocus: true,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Name'),
+            decoration: InputDecoration(labelText: t('Name')),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -255,8 +277,8 @@ class _AddCustomerSheetState extends State<_AddCustomerSheet> {
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
             ],
-            decoration: const InputDecoration(
-              labelText: 'Mobile number (optional)',
+            decoration: InputDecoration(
+              labelText: t('Mobile number (optional)'),
             ),
           ),
           if (_error != null) ...[
@@ -275,7 +297,7 @@ class _AddCustomerSheetState extends State<_AddCustomerSheet> {
                       color: Colors.white,
                     ),
                   )
-                : const Text('Save customer'),
+                : Text(t('Save customer')),
           ),
         ],
       ),

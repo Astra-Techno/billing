@@ -7,6 +7,7 @@ import 'package:ai_billing/main.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -194,5 +195,166 @@ void main() {
     expect(rig.port.sent.length, 2);
     expect(rig.port.sent.last.$2, [0x1B, 0x40, 0x48, 0x69, 0x0A]);
     expect(find.text('Sent to PSF588'), findsOneWidget);
+  });
+
+  testWidgets('an older server without the slim shop read still shows UPI', (
+    tester,
+  ) async {
+    final rig = Rig();
+    rig.server.oldServer = true;
+    await rig.start(tester);
+    await rig.openNewBill(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Add').first);
+    await tester.pump();
+    await tester.tap(find.text('Charge'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('UPI'));
+    await tester.pumpAndSettle();
+    expect(find.text('murugan@okbank'), findsOneWidget);
+  });
+
+  testWidgets('sign-in sends the phone name; sign out another device', (
+    tester,
+  ) async {
+    const channel = MethodChannel('ai_billing/device');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'name' ? 'Samsung SM-A155F' : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final rig = Rig();
+    await rig.start(tester);
+    final login = rig.server.calls.firstWhere(
+      (r) => r.url.path == '/api/login',
+    );
+    expect(jsonDecode(login.body)['device_name'], 'Samsung SM-A155F');
+
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Signed-in devices'), 200);
+    await tester.tap(find.text('Signed-in devices'));
+    await tester.pumpAndSettle();
+    expect(find.text('This phone'), findsOneWidget);
+    expect(find.text('Redmi Note 13'), findsOneWidget);
+    expect(find.text('Web browser'), findsOneWidget);
+    expect(find.textContaining('Used 1 Oct'), findsOneWidget);
+    // The phone in hand has no Sign out button, the other two do.
+    expect(find.widgetWithText(TextButton, 'Sign out'), findsNWidgets(2));
+
+    await tester.tap(find.widgetWithText(TextButton, 'Sign out').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out Redmi Note 13?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Redmi Note 13'), findsNothing);
+    expect(rig.server.sessions.map((s) => s['id']), [3, 1]);
+    final end = rig.server.calls.lastWhere(
+      (r) => r.url.path == '/api/task/Auth/endSession',
+    );
+    expect(jsonDecode(end.body), {'id': 2});
+  });
+
+  testWidgets('to collect opens every unpaid bill in one list', (tester) async {
+    final rig = Rig();
+    await rig.start(tester);
+    expect(find.text('₹1,200'), findsOneWidget);
+    expect(
+      rig.server.calls.any(
+        (r) => r.url.queryParameters['filter.from_date'] != null,
+      ),
+      isFalse,
+      reason: "today's sales come from Dashboard:today",
+    );
+    await tester.tap(find.text('₹42,300 to collect'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kumar Traders'), findsOneWidget);
+    expect(find.text('Lakshmi Bakery'), findsOneWidget);
+    final q = rig.server.calls.last.url.queryParameters;
+    expect(q['filter.unpaid'], '1');
+    expect(q.containsKey('filter.status'), isFalse);
+  });
+
+  testWidgets('an older server still gets today and the Unpaid filter', (
+    tester,
+  ) async {
+    final rig = Rig();
+    rig.server.oldServer = true;
+    await rig.start(tester);
+    expect(find.text('₹1,200'), findsOneWidget);
+    await tester.tap(find.text('₹42,300 to collect'));
+    await tester.pumpAndSettle();
+    final q = rig.server.calls.last.url.queryParameters;
+    expect(q['filter.status'], 'sent');
+    expect(q.containsKey('filter.unpaid'), isFalse);
+  });
+
+  testWidgets('open a shift, sell in it, close it with the cash counted', (
+    tester,
+  ) async {
+    final rig = Rig();
+    await rig.start(tester);
+
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not open'), findsOneWidget);
+    await tester.tap(find.text('Cashier shift'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Cash in drawer now'),
+      '500',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Open shift'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open since 9:30 AM'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Open since 9:30 AM'), findsOneWidget);
+
+    // A cash sale carries the shift.
+    await rig.openNewBill(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Add').first);
+    await tester.pump();
+    await tester.tap(find.text('Charge'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Complete sale'));
+    await tester.pumpAndSettle();
+    expect(rig.server.checkoutBody!['shift_id'], 41);
+    // Let the floating "sent" message go before tapping Done.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('More').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cashier shift'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,130'), findsOneWidget); // 500 + 630 expected
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Cash counted in drawer'),
+      '1120',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Close shift'));
+    await tester.pumpAndSettle();
+    expect(find.text('Close this shift?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Close shift').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Shift closed'), findsOneWidget);
+    expect(find.text('Short by ₹10'), findsOneWidget);
+    expect(rig.session.shift.isOpen, isFalse);
+  });
+
+  testWidgets('an older server hides the shift tile', (tester) async {
+    final rig = Rig();
+    rig.server.oldServer = true;
+    await rig.start(tester);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cashier shift'), findsNothing);
   });
 }

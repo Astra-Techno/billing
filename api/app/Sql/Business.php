@@ -17,6 +17,28 @@ class Business extends Sql
             ->filter('b.id = {business_id}');
     }
 
+    /**
+     * What a billing counter or the phone app needs about the current shop:
+     * name, address, GSTIN and UPI ID. Leaves out bank account details, the
+     * e-way bill login, PAN/CIN, the signature and other settings that
+     * Business.entity returns to every member.
+     */
+    public function counter(array $input = []): Query
+    {
+        return (new Query('Business.counter'))
+            ->from('businesses b')
+            ->left('indian_states s ON s.id = b.state_id')
+            ->select('entity', self::COUNTER_COLUMNS)
+            ->filter('b.id = {business_id}');
+    }
+
+    public const COUNTER_COLUMNS = '
+        b.id, b.name, b.slug, b.gstin, b.is_gst_registered,
+        b.mobile, b.phone, b.email, b.address_line1, b.address_line2, b.city, b.pincode,
+        s.name AS state_name, s.code AS state_code,
+        b.upi_id, b.currency, b.inventory_mode
+    ';
+
     public function byOwner(array $input = []): Query
     {
         return (new Query('Business.byOwner'))

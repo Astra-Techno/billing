@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
 import '../theme.dart';
+import '../core/strings.dart';
 
 class StatusChip extends StatelessWidget {
   const StatusChip(this.status, {super.key});
@@ -11,12 +12,12 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, fg, bg) = switch (status) {
-      'paid' => ('Paid', AppColors.success, AppColors.successSoft),
-      'overdue' => ('Overdue', AppColors.danger, AppColors.dangerSoft),
-      'partial' => ('Part paid', AppColors.warn, AppColors.warnSoft),
-      'sent' => ('Unpaid', AppColors.primary, AppColors.primarySoft),
-      'draft' => ('Draft', AppColors.muted, const Color(0xFFF1F2F4)),
-      'cancelled' => ('Cancelled', AppColors.muted, const Color(0xFFF1F2F4)),
+      'paid' => (t('Paid'), AppColors.success, AppColors.successSoft),
+      'overdue' => (t('Overdue'), AppColors.danger, AppColors.dangerSoft),
+      'partial' => (t('Part paid'), AppColors.warn, AppColors.warnSoft),
+      'sent' => (t('Unpaid'), AppColors.primary, AppColors.primarySoft),
+      'draft' => (t('Draft'), AppColors.muted, const Color(0xFFF1F2F4)),
+      'cancelled' => (t('Cancelled'), AppColors.muted, const Color(0xFFF1F2F4)),
       _ => (status, AppColors.muted, const Color(0xFFF1F2F4)),
     };
     return Container(
@@ -101,7 +102,7 @@ class BillTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = '${bill['client_name'] ?? 'Walk-in Customer'}';
+    final name = '${bill['client_name'] ?? t('Walk-in Customer')}';
     final number = bill['number']?.toString();
     final status = '${bill['status'] ?? ''}';
     final due = toNum(bill['amount_due']);
@@ -116,7 +117,7 @@ class BillTile extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
-        '${number ?? 'Draft'} · ${shortDate(bill['issue_date'])}',
+        '${number ?? t('Draft')} · ${shortDate(bill['issue_date'])}',
         style: const TextStyle(color: AppColors.muted),
       ),
       trailing: Column(
@@ -130,7 +131,7 @@ class BillTile extends StatelessWidget {
           const SizedBox(height: 4),
           if (status == 'partial' && due > 0)
             Text(
-              '${inr(due)} due',
+              t('{amount} due', {'amount': inr(due)}),
               style: const TextStyle(
                 color: AppColors.warn,
                 fontSize: 12,
@@ -166,7 +167,7 @@ class ErrorRetry extends StatelessWidget {
             style: const TextStyle(color: AppColors.muted),
           ),
           const SizedBox(height: 16),
-          OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+          OutlinedButton(onPressed: onRetry, child: Text(t('Try again'))),
         ],
       ),
     );

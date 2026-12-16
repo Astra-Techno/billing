@@ -10,6 +10,7 @@ import 'customers_screen.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
 import 'new_bill_screen.dart';
+import '../core/strings.dart';
 
 /// Bottom tabs: Home, Bills, the New bill button, Customers, More.
 class AppShell extends StatefulWidget {
@@ -91,14 +92,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               _NavItem(
                 icon: Icons.home_outlined,
                 activeIcon: Icons.home_rounded,
-                label: 'Home',
+                label: t('Home'),
                 active: _tab == 0,
                 onTap: () => _go(0),
               ),
               _NavItem(
                 icon: Icons.receipt_long_outlined,
                 activeIcon: Icons.receipt_long_rounded,
-                label: 'Bills',
+                label: t('Bills'),
                 active: _tab == 1,
                 onTap: () => _go(1),
               ),
@@ -106,14 +107,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               _NavItem(
                 icon: Icons.people_alt_outlined,
                 activeIcon: Icons.people_alt_rounded,
-                label: 'Customers',
+                label: t('Customers'),
                 active: _tab == 2,
                 onTap: () => _go(2),
               ),
               _NavItem(
                 icon: Icons.grid_view_outlined,
                 activeIcon: Icons.grid_view_rounded,
-                label: 'More',
+                label: t('More'),
                 active: _tab == 3,
                 onTap: () => _go(3),
               ),
@@ -135,7 +136,7 @@ class _NewBillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'New bill',
+      label: t('New bill'),
       excludeSemantics: true,
       child: InkWell(
         key: const Key('nav-new-bill'),
@@ -164,10 +165,10 @@ class _NewBillButton extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 3),
-            const FittedBox(
+            FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                'New bill',
+                t('New bill'),
                 maxLines: 1,
                 style: TextStyle(
                   fontSize: 12,

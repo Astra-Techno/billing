@@ -89,7 +89,7 @@ const statusConfig = {
   draft:     { label: 'Draft',    cls: 'badge-gray'   },
   overdue:   { label: 'Overdue',  cls: 'badge-red'    },
   partial:   { label: 'Partial',  cls: 'badge-yellow' },
-  cancelled: { label: 'Void',     cls: 'badge-gray'   },
+  cancelled: { label: 'Cancelled',     cls: 'badge-gray'   },
 }
 
 const firstName = computed(() => authStore.user?.name?.split(' ')[0] || 'there')
@@ -97,7 +97,7 @@ const firstName = computed(() => authStore.user?.name?.split(' ')[0] || 'there')
 const quickActions = [
   { label: 'New Invoice',  path: '/invoices/new', color: 'bg-indigo-500',  icon: 'M12 4v16m8-8H4' },
   { label: 'New Quote',    path: '/quotes/new',   color: 'bg-violet-500',  icon: 'M12 4v16m8-8H4' },
-  { label: 'Add Client',   path: '/clients/new',  color: 'bg-cyan-500',    icon: 'M12 4v16m8-8H4' },
+  { label: 'Add customer', path: '/clients/new',  color: 'bg-cyan-500',    icon: 'M12 4v16m8-8H4' },
   { label: 'Add Expense',  path: '/expenses/new', color: 'bg-rose-500',    icon: 'M12 4v16m8-8H4' },
 ]
 </script>
@@ -250,14 +250,17 @@ const quickActions = [
           <p class="text-[11px] text-gray-400 mb-4">
             Lifetime collected: {{ inrCompact(summary.total_collected || 0) }}
           </p>
-          <div class="flex items-end gap-2 h-32">
+          <div class="flex items-end gap-2" role="img" :aria-label="'Payments received, last 6 months: ' + chartMonths.map(m => m.label + ' ' + inrCompact(m.value)).join(', ')">
             <template v-for="month in chartMonths" :key="month.key">
               <div class="flex-1 flex flex-col items-center gap-1.5 group">
                 <p class="text-[10px] font-bold text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity tabular-nums">
                   {{ inrCompact(month.value) }}
                 </p>
-                <div class="w-full rounded-md transition-all duration-300 group-hover:opacity-90"
-                  :style="{ height: month.pct + '%', background: month.pct > 60 ? 'linear-gradient(180deg, #6366f1, #4f46e5)' : month.pct > 30 ? 'linear-gradient(180deg, #818cf8, #6366f1)' : '#e0e7ff' }">
+                <!-- Fixed-height track so the bar's percentage height has something to measure against -->
+                <div class="w-full h-24 flex items-end">
+                  <div class="w-full rounded-md transition-all duration-300 group-hover:opacity-90"
+                    :style="{ height: month.pct + '%', background: month.pct > 60 ? 'linear-gradient(180deg, #6366f1, #4f46e5)' : month.pct > 30 ? 'linear-gradient(180deg, #818cf8, #6366f1)' : '#e0e7ff' }">
+                  </div>
                 </div>
                 <p class="text-[11px] font-medium text-gray-400">{{ month.label }}</p>
               </div>
@@ -347,7 +350,7 @@ const quickActions = [
             <thead>
               <tr class="bg-gray-50 border-b border-gray-100">
                 <th class="px-5 py-2.5 text-left text-[11px] font-bold text-gray-400 uppercase tracking-wider">Invoice</th>
-                <th class="px-4 py-2.5 text-left text-[11px] font-bold text-gray-400 uppercase tracking-wider hidden sm:table-cell">Client</th>
+                <th class="px-4 py-2.5 text-left text-[11px] font-bold text-gray-400 uppercase tracking-wider hidden sm:table-cell">Customer</th>
                 <th class="px-4 py-2.5 text-left text-[11px] font-bold text-gray-400 uppercase tracking-wider hidden md:table-cell">Date</th>
                 <th class="px-4 py-2.5 text-right text-[11px] font-bold text-gray-400 uppercase tracking-wider">Amount</th>
                 <th class="px-5 py-2.5 text-center text-[11px] font-bold text-gray-400 uppercase tracking-wider">Status</th>
@@ -390,10 +393,5 @@ const quickActions = [
       <div class="h-6"></div>
     </div>
 
-    <RouterLink to="/invoices/new" class="gpay-fab lg:hidden">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
-      </svg>
-    </RouterLink>
   </div>
 </template>

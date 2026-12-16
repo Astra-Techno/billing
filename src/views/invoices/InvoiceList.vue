@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { task } from '../../api'
 import { inr } from '../../utils/currency'
 import { fmtDateShort } from '../../utils/date'
-import { statusBadge, statusLabel } from '../../utils/invoice'
+import { invoiceStanding } from '../../utils/invoice'
 import HelpIcon from '../../components/HelpIcon.vue'
 import { useTour } from '../../composables/useTour'
 import { usePagedList } from '../../composables/usePagedList'
@@ -12,7 +12,7 @@ import { useRole } from '../../composables/useRole'
 import InvoiceForm from './InvoiceForm.vue'
 
 const { startTour, isTourSeen } = useTour('invoice-list', [
-  { target: '[data-tour="inv-tabs"]', title: 'Filter by Status', text: 'Quickly switch between All, Draft, Awaiting Payment, and Overdue invoices.' },
+  { target: '[data-tour="inv-tabs"]', title: 'Filter by Status', text: 'Quickly switch between all, unpaid, part paid, late, paid and draft invoices.' },
   { target: '[data-tour="inv-search"]', title: 'Search Invoices', text: 'Open the search panel to find invoices by name, number, or date range.' },
   { target: '[data-tour="inv-new"]', title: 'Create Invoice', text: 'Tap here to create a new invoice for a customer.' },
   { target: '[data-tour="inv-select"]', title: 'Bulk Actions', text: 'Toggle select mode to mark multiple invoices as paid or sent at once.' },
@@ -230,12 +230,13 @@ watch(() => route.query.status, val => {
 })
 
 const tabs = [
-  { label: 'All',              value: '' },
-  { label: 'Draft',            value: 'draft' },
-  { label: 'Awaiting Payment', value: 'sent' },
-  { label: 'Overdue',          value: 'overdue' },
-  { label: 'Paid',             value: 'paid' },
-  { label: 'POS Sales',        value: 'pos' },
+  { label: 'All',           value: '' },
+  { label: 'Unpaid',        value: 'sent' },
+  { label: 'Part paid',     value: 'partial' },
+  { label: 'Late',          value: 'overdue' },
+  { label: 'Paid',          value: 'paid' },
+  { label: 'Drafts',        value: 'draft' },
+  { label: 'Counter sales', value: 'pos' },
 ]
 
 const METHODS = ['cash','upi','neft','rtgs','imps','cheque','card','netbanking','other']
@@ -314,10 +315,10 @@ const activeDateLabel = () => {
         </div>
 
         <!-- Tabs -->
-        <div data-tour="inv-tabs" class="flex gap-1 bg-gray-100/80 p-1 rounded-[10px] ring-1 ring-inset ring-gray-200/50 overflow-x-auto">
-            <button v-for="t in tabs" :key="t.value"
+        <div data-tour="inv-tabs" role="tablist" aria-label="Filter invoices" class="inv-tabs flex gap-1 bg-gray-100/80 p-1 rounded-[10px] ring-1 ring-inset ring-gray-200/50 overflow-x-auto">
+            <button v-for="t in tabs" :key="t.value" role="tab" :aria-selected="filter.status === t.value"
               @click="filter.status = t.value; reload()"
-              class="flex-shrink-0 text-[11px] font-semibold rounded-md py-1.5 transition-all whitespace-nowrap px-3"
+              class="flex-shrink-0 text-[13px] font-semibold rounded-md min-h-[36px] transition-all whitespace-nowrap px-3"
               :class="filter.status === t.value ? 'bg-white shadow-sm text-gray-900 font-bold' : 'text-gray-500 hover:text-gray-700'">
               {{ t.label }}
             </button>
@@ -387,24 +388,18 @@ const activeDateLabel = () => {
                               :class="$route.params.id == inv.id ? 'text-primary-600' : 'text-gray-900 group-hover:text-primary-600'">
                               {{ inv.client_name }}
                         </span>
-                        <span class="text-[14px] font-bold tabular-nums"
-                              :class="inv.status === 'overdue' ? 'text-red-600' : 'text-gray-900'">
+                        <span v-if="['sent','partial','overdue'].includes(inv.status) && parseFloat(inv.amount_due) > 0"
+                              class="text-[14px] font-bold tabular-nums whitespace-nowrap"
+                              :class="invoiceStanding(inv).badge === 'badge-red' ? 'text-red-600' : 'text-gray-900'">
+                              {{ inr(inv.amount_due) }} <span class="text-[12px] font-semibold text-gray-500">due</span>
+                        </span>
+                        <span v-else class="text-[14px] font-bold tabular-nums text-gray-900 whitespace-nowrap">
                               {{ inr(inv.total) }}
                         </span>
                     </div>
-                    <div class="flex justify-between items-center mt-1.5">
-                        <span class="text-[12px] font-semibold text-gray-400">{{ inv.number || 'Number pending' }} • {{ fmtDateShort(inv.issue_date) }}<template v-if="inv.location_name && locations.length > 1"> • {{ inv.location_name }}</template></span>
-                        
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-[5px] tracking-wider flex items-center border"
-                              :class="{
-                                  'text-emerald-600 bg-emerald-50 border-emerald-100': inv.status === 'paid',
-                                  'text-gray-600 bg-gray-100 border-gray-200/60': inv.status === 'draft',
-                                  'text-blue-600 bg-blue-50 border-blue-100': inv.status === 'sent',
-                                  'text-red-600 bg-red-50 border-red-100': inv.status === 'overdue',
-                                  'text-purple-600 bg-purple-50 border-purple-100': inv.status === 'partial',
-                              }">
-                            {{ inv.status.toUpperCase() }}
-                        </span>
+                    <div class="flex justify-between items-center gap-2 mt-1.5">
+                        <span class="text-[12px] font-medium text-gray-500 truncate">{{ inv.number || 'Number pending' }} · {{ fmtDateShort(inv.issue_date) }}<template v-if="inv.status === 'partial'"> · of {{ inr(inv.total) }}</template><template v-if="inv.location_name && locations.length > 1"> · {{ inv.location_name }}</template></span>
+                        <span :class="invoiceStanding(inv).badge" class="shrink-0 whitespace-nowrap">{{ invoiceStanding(inv).text }}</span>
                     </div>
                 </div>
             </div>
@@ -504,3 +499,8 @@ const activeDateLabel = () => {
     </Transition>
   </Teleport>
 </template>
+
+<style scoped>
+/* Fade the right edge so it's clear the filter tabs scroll */
+.inv-tabs { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
+</style>

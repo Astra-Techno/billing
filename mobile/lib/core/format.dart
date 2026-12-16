@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import 'strings.dart';
+
 final _inr = NumberFormat.currency(
   locale: 'en_IN',
   symbol: '₹',
@@ -30,15 +32,15 @@ String shortDate(dynamic value) {
   final d = DateTime.tryParse('${value ?? ''}');
   if (d == null) return '';
   return d.year == DateTime.now().year
-      ? DateFormat('d MMM').format(d)
-      : DateFormat('d MMM yyyy').format(d);
+      ? DateFormat('d MMM', dateLocale).format(d)
+      : DateFormat('d MMM yyyy', dateLocale).format(d);
 }
 
 String greeting([DateTime? now]) {
   final h = (now ?? DateTime.now()).hour;
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (h < 12) return t('Good morning');
+  if (h < 17) return t('Good afternoon');
+  return t('Good evening');
 }
 
 String initials(String name) {
@@ -55,8 +57,13 @@ String initials(String name) {
 /// "at 4:10 PM" today, "on 15 Dec, 4:10 PM" earlier.
 String savedWhen(DateTime when, [DateTime? now]) {
   final n = now ?? DateTime.now();
-  final time = DateFormat('h:mm a').format(when);
+  final time = DateFormat('h:mm a', dateLocale).format(when);
   final sameDay =
       when.year == n.year && when.month == n.month && when.day == n.day;
-  return sameDay ? 'at $time' : 'on ${DateFormat('d MMM').format(when)}, $time';
+  return sameDay
+      ? t('at {time}', {'time': time})
+      : t('on {date}, {time}', {
+          'date': DateFormat('d MMM', dateLocale).format(when),
+          'time': time,
+        });
 }

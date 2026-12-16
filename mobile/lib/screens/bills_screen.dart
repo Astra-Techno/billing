@@ -6,17 +6,21 @@ import '../core/api.dart';
 import '../core/events.dart';
 import '../main.dart';
 import '../theme.dart';
+import 'office/invoice_form_screen.dart';
 import '../widgets/common.dart';
 import 'bill_detail_screen.dart';
+import '../core/strings.dart';
 
 /// Status values the server stores, with the words the shop owner sees.
-const billFilters = <(String, String)>[
-  ('all', 'All'),
-  ('sent', 'Unpaid'),
-  ('partial', 'Part paid'),
-  ('overdue', 'Overdue'),
-  ('paid', 'Paid'),
-  ('draft', 'Draft'),
+/// 'unpaid' (sent, part paid and overdue together) needs a server with
+/// `filter.unpaid`; an older one gets 'sent' in its place.
+List<(String, String)> billFilters({required bool allUnpaid}) => [
+  ('all', t('All')),
+  allUnpaid ? ('unpaid', t('Unpaid')) : ('sent', t('Unpaid')),
+  ('partial', t('Part paid')),
+  ('overdue', t('Overdue')),
+  ('paid', t('Paid')),
+  ('draft', t('Draft')),
 ];
 
 class BillsScreen extends StatefulWidget {
@@ -68,7 +72,8 @@ class _BillsScreenState extends State<BillsScreen> {
     final f = billsFilterRequest.value;
     if (f == null) return;
     billsFilterRequest.value = null;
-    final next = f == 'unpaid' ? 'sent' : f;
+    final allUnpaid = SessionScope.read(context).dayTotals.value;
+    final next = f == 'unpaid' && !allUnpaid ? 'sent' : f;
     if (next != _filter) {
       setState(() => _filter = next);
       _reload();
@@ -80,7 +85,10 @@ class _BillsScreenState extends State<BillsScreen> {
     'sort_order': 'desc',
     'limit': _pageSize,
     'page': _page,
-    if (_filter != 'all') 'filter.status': _filter,
+    if (_filter == 'unpaid')
+      'filter.unpaid': 1
+    else if (_filter != 'all')
+      'filter.status': _filter,
     if (_search.text.trim().isNotEmpty)
       'filter.search': '%${_search.text.trim()}%',
   };
@@ -125,7 +133,17 @@ class _BillsScreenState extends State<BillsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bills')),
+      appBar: AppBar(
+        title: Text(t('Bills')),
+        actions: [
+          TextButton.icon(
+            key: const Key('new-invoice'),
+            onPressed: () => openInvoiceForm(context),
+            icon: const Icon(Icons.post_add_rounded),
+            label: Text(t('New invoice')),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -134,38 +152,41 @@ class _BillsScreenState extends State<BillsScreen> {
               controller: _search,
               onChanged: _onSearch,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: 'Search bill number, customer or phone',
+              decoration: InputDecoration(
+                hintText: t('Search bill number, customer or phone'),
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             ),
           ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                for (final (key, label) in billFilters)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(label),
-                      selected: _filter == key,
-                      showCheckmark: false,
-                      labelStyle: TextStyle(
-                        color: _filter == key
-                            ? AppColors.primary
-                            : AppColors.ink,
-                        fontWeight: FontWeight.w600,
+          ValueListenableBuilder<bool>(
+            valueListenable: SessionScope.read(context).dayTotals,
+            builder: (context, allUnpaid, _) => SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  for (final (key, label) in billFilters(allUnpaid: allUnpaid))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(label),
+                        selected: _filter == key,
+                        showCheckmark: false,
+                        labelStyle: TextStyle(
+                          color: _filter == key
+                              ? AppColors.primary
+                              : AppColors.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        onSelected: (_) {
+                          setState(() => _filter = key);
+                          _reload();
+                        },
                       ),
-                      onSelected: (_) {
-                        setState(() => _filter = key);
-                        _reload();
-                      },
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           Expanded(
@@ -174,7 +195,7 @@ class _BillsScreenState extends State<BillsScreen> {
               child: _error != null && _rows.isEmpty
                   ? ListView(children: [ErrorRetry(_error!, onRetry: _reload)])
                   : _rows.isEmpty && !_loading
-                  ? ListView(children: const [EmptyNote('No bills here.')])
+                  ? ListView(children: [EmptyNote(t('No bills here.'))])
                   : ListView.builder(
                       controller: _scroll,
                       padding: const EdgeInsets.only(bottom: 24),

@@ -104,7 +104,7 @@ class Report extends Sql
             ')
             ->filter('i.business_id = {business_id}')
             ->filter('i.deleted_at IS NULL')
-            ->filter('i.status != \'cancelled\'')
+            ->filter('i.status NOT IN (\'draft\', \'cancelled\')')
             ->filterOptional('i.financial_year = {financial_year}')
             ->group('DATE_FORMAT(i.issue_date, \'%Y-%m\')')
             ->order('month', 'asc');
