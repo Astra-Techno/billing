@@ -435,9 +435,14 @@ onUnmounted(() => document.removeEventListener('click', closeActionMenus))
           </div>
         </div>
         <div>
-          <h2 class="text-lg font-black text-gray-900 tracking-tight">Your Invoice Is Ready</h2>
-          <p class="text-xs text-gray-400 mt-1">Print the invoice or send it to your customer</p>
+          <h2 class="text-lg font-black text-gray-900 tracking-tight">{{ invoice.status === 'draft' ? 'Draft saved' : 'Your invoice is ready' }}</h2>
+          <p class="text-sm text-gray-500 mt-1">{{ invoice.status === 'draft' ? 'Send it when you are ready, or keep editing' : 'Send it to your customer or print it' }}</p>
         </div>
+        <button v-if="route.query.share === '1' && invoice.status !== 'draft'" type="button" @click="shareWhatsApp()"
+          class="w-full min-h-[52px] rounded-xl bg-[#25D366] active:bg-[#1ebe5a] text-white font-bold text-base flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.5h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12 21.5a9.5 9.5 0 01-4.84-1.32l-.35-.21-3.6.94.96-3.5-.23-.36A9.5 9.5 0 1112 21.5M12 0C5.37 0 0 5.37 0 12c0 2.12.55 4.18 1.6 6L0 24l6.15-1.6A12 12 0 1012 0"/></svg>
+          Send on WhatsApp
+        </button>
       </div>
 
       <!-- Summary + actions (desktop) -->
