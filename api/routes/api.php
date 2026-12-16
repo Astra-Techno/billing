@@ -3,7 +3,6 @@
 use App\Controllers\AuthController;
 use App\Controllers\SqlController;
 use App\Controllers\TaskController;
-use App\Controllers\EntityController;
 use App\Controllers\InvoicePdfController;
 use App\Controllers\InvoiceThermalController;
 use App\Middleware\AuthMiddleware;
@@ -16,35 +15,6 @@ $app->post('/login',    [AuthController::class, 'login']);
 $app->post('/register', [AuthController::class, 'register']);
 $app->post('/desktop-license/{method:publicKey|request|status|refresh}', [TaskController::class, 'desktopLicense']);
 $app->get('/invoice/bluetooth-print/{token:[a-f0-9]{64}}', [InvoiceThermalController::class, 'show']);
-
-// One-time migration endpoint (public, idempotent)
-$app->get('/run-migrate', function ($request, $response) {
-    $results = [];
-    $sqls = [
-        'drop_fk'            => "ALTER TABLE invoices DROP FOREIGN KEY invoices_ibfk_2",
-        'nullable_client_id' => "ALTER TABLE invoices MODIFY client_id INT UNSIGNED NULL DEFAULT NULL",
-        'readd_fk'           => "ALTER TABLE invoices ADD CONSTRAINT invoices_client_fk FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE SET NULL ON UPDATE CASCADE",
-    ];
-    // Payroll tables
-    $migrationFile = dirname(__DIR__) . '/database/migrations/008_payroll.sql';
-    if (file_exists($migrationFile)) {
-        $stmts = array_filter(array_map('trim', explode(';', file_get_contents($migrationFile))));
-        foreach ($stmts as $i => $stmt) {
-            if (!$stmt) continue;
-            $sqls['payroll_' . $i] = $stmt;
-        }
-    }
-    foreach ($sqls as $name => $sql) {
-        try {
-            \App\Core\DB::statement($sql);
-            $results[$name] = 'done';
-        } catch (\Throwable $e) {
-            $results[$name] = $e->getMessage();
-        }
-    }
-    $response->getBody()->write(json_encode(['success' => true, 'migrations' => $results]));
-    return $response->withHeader('Content-Type', 'application/json');
-});
 
 // ── Public digital business card ───────────────────────────────────────────────
 $app->get('/shop/{slug}', function ($request, $response, $args) {
@@ -79,7 +49,7 @@ $app->get( '/guest-task/{name}/{method}[/{param:.*}]', [TaskController::class, '
 $app->post('/guest-task/{name}/{method}[/{param:.*}]', [TaskController::class, 'guest']);
 
 // Public reference data (no auth needed)
-$app->get('/all/{name:IndianState|Plan}', [SqlController::class, 'all']);
+$app->get('/all/{name:IndianState}', [SqlController::class, 'all']);
 
 // Desktop-only: list local user accounts for login selector
 $app->get('/desktop-users', function ($request, $response) {
@@ -122,26 +92,5 @@ $app->group('', function ($group) {
     $group->get('/invoice/{id:[0-9]+}/serial-data', [InvoiceThermalController::class, 'serialData']);
     $group->post('/desktop/thermal-test', [InvoiceThermalController::class, 'serialTest']);
 
-    $group->get( '/entity/{path:.*}', [EntityController::class, 'fetch']);
-    $group->post('/entity/{path:.*}', [EntityController::class, 'fetch']);
-
-    // Run pending migrations
-    $group->post('/migrate', function ($request, $response) {
-        $results = [];
-        $migrations = [
-            'nullable_client_id' => "ALTER TABLE invoices MODIFY client_id INT UNSIGNED NULL DEFAULT NULL",
-            'invoice_deleted_at' => "ALTER TABLE invoices ADD COLUMN deleted_at TIMESTAMP NULL DEFAULT NULL COMMENT 'Set when invoice is deleted (hidden from lists)' AFTER updated_at",
-        ];
-        foreach ($migrations as $name => $sql) {
-            try {
-                \App\Core\DB::statement($sql);
-                $results[$name] = 'OK';
-            } catch (\Throwable $e) {
-                $results[$name] = $e->getMessage();
-            }
-        }
-        $response->getBody()->write(json_encode(['success' => true, 'data' => $results]));
-        return $response->withHeader('Content-Type', 'application/json');
-    });
 
 })->add(new DesktopLicenseMiddleware())->add(new CounterDeviceMiddleware())->add(new AuthMiddleware());

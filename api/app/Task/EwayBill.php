@@ -45,13 +45,16 @@ class EwayBill extends Task
         $validUntil = date('Y-m-d 23:59:00', strtotime("+{$validDays} days"));
 
         $ewbNumber = $this->generateEwbNumber($businessId, $invoice, $input);
+        // Without GSP credentials the number is made up locally: keep it apart
+        // from real e-way bills so nobody ships goods on it.
+        $status    = $this->simulated ? 'test' : 'active';
 
         $ewb = EwayBillTable::create([
             'business_id'  => $businessId,
             'created_by'   => $this->userId(),
             'invoice_id'   => (int)$invoice->id,
             'ewb_number'   => $ewbNumber,
-            'status'       => 'active',
+            'status'       => $status,
             'mode'         => $input['mode'],
             'distance'     => $distance,
             'vehicle_no'   => strtoupper(trim($input['vehicle_no'])),
@@ -64,7 +67,7 @@ class EwayBill extends Task
         return $this->success([
             'id'           => $ewb->id,
             'ewb_number'   => $ewbNumber,
-            'status'       => 'active',
+            'status'       => $status,
             'mode'         => $ewb->mode,
             'distance'     => $ewb->distance,
             'vehicle_no'   => $ewb->vehicle_no,
@@ -73,7 +76,9 @@ class EwayBill extends Task
             'valid_from'   => $validFrom,
             'valid_until'  => $validUntil,
             'created_at'   => $ewb->created_at,
-        ], 'E-way Bill generated successfully.');
+        ], $this->simulated
+            ? 'Test e-way bill number created. It is not registered on the government portal: add your GSP details to generate real ones.'
+            : 'E-way Bill generated successfully.');
     }
 
     // ── Cancel ────────────────────────────────────────────────────────────────
@@ -89,7 +94,7 @@ class EwayBill extends Task
             $this->fail('E-way Bill not found.', 404);
         }
 
-        if ($ewb->status !== 'active') {
+        if (!in_array($ewb->status, ['active', 'test'], true)) {
             $this->fail('Only active E-way Bills can be cancelled.');
         }
 
@@ -113,6 +118,9 @@ class EwayBill extends Task
 
     // ── EWB generation (GSP or simulation) ───────────────────────────────────
 
+    /** Set when the last number came from the local simulation, not the portal. */
+    private bool $simulated = false;
+
     private function generateEwbNumber(int $businessId, object $invoice, array $input): string
     {
         // Platform-level GSP app credentials (.env)
@@ -135,6 +143,7 @@ class EwayBill extends Task
         }
 
         // Simulation fallback — generates a realistic 12-digit number like NIC returns
+        $this->simulated = true;
         // Prefix 99 marks it as a test/simulation number (NIC real numbers start with 24/25 etc.)
         $suffix = str_pad((string)random_int(0, 9999999999), 10, '0', STR_PAD_LEFT);
         return '99' . $suffix;

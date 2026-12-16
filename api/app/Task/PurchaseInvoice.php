@@ -23,7 +23,7 @@ class PurchaseInvoice extends Task
             'items'        => 'required',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['supplier_id' => 'clients', 'po_id' => 'purchase_orders', 'location_id' => 'inventory_locations', 'items.product_id' => 'products']);
         $this->requirePermission('purchases', 'create');
         $this->requireFeature($businessId, 'purchases');
         $locationId = (int)($input['location_id'] ?? InventoryStock::defaultLocation($businessId));
@@ -82,7 +82,7 @@ class PurchaseInvoice extends Task
             'items'        => 'required',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['supplier_id' => 'clients', 'po_id' => 'purchase_orders', 'location_id' => 'inventory_locations', 'items.product_id' => 'products']);
         $this->requirePermission('purchases', 'edit');
         $this->requireFeature($businessId, 'purchases');
         $pi = $this->findPI((int)$input['id'], $businessId);

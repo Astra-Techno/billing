@@ -17,7 +17,7 @@ class Product extends Task
             'price' => 'required|numeric',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['tax_rate_id' => 'tax_rates']);
         $this->requirePermission('products', 'create');
 
         $exists = DB::selectOne(
@@ -76,7 +76,7 @@ class Product extends Task
             'price' => 'required|numeric',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['tax_rate_id' => 'tax_rates']);
         $this->requirePermission('products', 'edit');
         $product    = $this->findProduct((int)$input['id'], $businessId);
 

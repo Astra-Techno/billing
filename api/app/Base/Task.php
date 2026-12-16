@@ -94,6 +94,64 @@ class Task extends ClassObject
         return $id;
     }
 
+    /**
+     * Stop with 404 unless every ID in $input belongs to $businessId.
+     * $map: input field => table, for example
+     *   ['client_id' => 'clients', 'items.product_id' => 'products']
+     * Empty values are skipped (optional fields). Table names come from code only.
+     */
+    protected function assertOwned(int $businessId, array $input, array $map): void
+    {
+        foreach ($map as $field => $table) {
+            if (str_starts_with($field, 'items.')) {
+                $key = substr($field, 6);
+                foreach ((array)($input['items'] ?? []) as $item) {
+                    if (is_array($item)) $this->assertOwnedId($businessId, $table, $item[$key] ?? null, $key);
+                }
+            } else {
+                $this->assertOwnedId($businessId, $table, $input[$field] ?? null, $field);
+            }
+        }
+    }
+
+    protected function assertOwnedId(int $businessId, string $table, mixed $id, string $label = 'record'): void
+    {
+        if ($id === null || $id === '' || $id === 0 || $id === '0' || $id === false) return;
+        if (!is_int($id) && !(is_string($id) && ctype_digit($id)))
+            $this->fail('Invalid ' . str_replace('_', ' ', $label) . '.', 422);
+        if (!preg_match('/^[a-z_]+$/', $table))
+            $this->fail('Invalid table.', 500);
+        $row = DB::selectOne("SELECT id FROM `{$table}` WHERE id = ? AND business_id = ? LIMIT 1", [(int)$id, $businessId]);
+        if (!$row)
+            $this->fail(ucfirst(str_replace(['_id', '_'], ['', ' '], $label)) . ' not found.', 404);
+    }
+
+    /** GST slabs in use in India, plus any rate the business has set up itself. */
+    public const GST_SLABS = [0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 18, 28, 40];
+
+    /** Item discount must be 0-100 % and GST rate a known slab. */
+    protected function validateRates(array $items, int $businessId = 0): void
+    {
+        $allowed = self::GST_SLABS;
+        if ($businessId) {
+            foreach (DB::select('SELECT rate FROM tax_rates WHERE business_id = ?', [$businessId]) as $row)
+                $allowed[] = (float)$row->rate;
+        }
+        foreach (array_values($items) as $i => $item) {
+            $n = $i + 1;
+            $disc = $item['discount_pct'] ?? 0;
+            if ($disc === null || $disc === '') $disc = 0;
+            if (!is_numeric($disc) || (float)$disc < 0 || (float)$disc > 100)
+                $this->fail("Item {$n}: discount must be between 0 and 100%.", 422);
+            $rate = $item['gst_rate'] ?? 0;
+            if ($rate === null || $rate === '') $rate = 0;
+            if (!is_numeric($rate)) $this->fail("Item {$n}: GST rate is not valid.", 422);
+            $ok = false;
+            foreach ($allowed as $a) if (abs((float)$rate - (float)$a) < 0.0001) { $ok = true; break; }
+            if (!$ok) $this->fail("Item {$n}: GST rate {$rate}% is not a valid rate.", 422);
+        }
+    }
+
     protected function userRole(): ?string
     {
         return $this->user?->business_role ?? null;
@@ -132,6 +190,14 @@ class Task extends ClassObject
             if (!in_array($key, $perms, true))
                 $this->fail('You do not have permission to perform this action.', 403);
         }
+    }
+
+    /** Owner/admin pass; others need at least one of $keys (e.g. "invoices.edit"). */
+    protected function requireAnyPermission(array $keys): void
+    {
+        if (in_array($this->userRole(), ['owner', 'admin'], true)) return;
+        if (!array_intersect($keys, $this->userPermissions()))
+            $this->fail('You do not have access to this action.', 403);
     }
 
     protected function userPermissions(): array

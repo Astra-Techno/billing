@@ -1,4 +1,23 @@
-Options -MultiViews
+Options -MultiViews -Indexes
 RewriteEngine On
-RewriteCond %{REQUEST_FILENAME} !-f
+
+# Only two kinds of request are served from this folder:
+#  1. uploaded logo images (png, jpg, gif, webp) under storage/logos/
+#  2. everything else goes to index.php (the API router answers 404 for
+#     unknown paths), so source, config, SQL, logs, vendor files and any
+#     other real file here can never be downloaded or run directly.
+RewriteRule ^storage/logos/[A-Za-z0-9_.-]+\.(png|jpe?g|gif|webp)$ - [L,NC]
+RewriteRule ^index\.php$ - [L]
 RewriteRule ^ index.php [QSA,L]
+
+# Belt and braces if mod_rewrite is ever off
+<FilesMatch "^(\.env.*|\.user\.ini|composer\.(json|lock)|phpunit\.xml|test-api\.php|.*\.(sql|log|md|lock|dist|sh|bak))$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  <If "%{REQUEST_URI} =~ m#/storage/logos/#">
+    Header always set Content-Security-Policy "default-src 'none'; sandbox"
+  </If>
+</IfModule>

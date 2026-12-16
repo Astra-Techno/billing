@@ -1,3 +1,5 @@
+import { round2, roundTo } from './money'
+
 // GST status badge
 export function statusBadge(status) {
   const map = {
@@ -111,10 +113,9 @@ export function calcInvoice(items, supplyType = 'intra', discountType = 'percent
   cgst = round2(cgst); sgst = round2(sgst); igst = round2(igst)
   const tax   = round2(cgst + sgst + igst)
   const raw   = subtotal + tax
-  const total = Math.round(raw)
+  const total = roundTo(raw)
   const roundOff = round2(total - raw)
 
   return { grossSubtotal: round2(grossSubtotal), afterItemDiscount, itemDiscountTotal: round2(itemDiscountTotal), invoiceDiscount, subtotal, cgst, sgst, igst, tax, discount, total, roundOff }
 }
 
-function round2(n) { return Math.round(n * 100) / 100 }

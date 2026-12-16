@@ -2,6 +2,9 @@
 
 namespace App\Task;
 
+use App\Core\Money;
+use App\Core\InvoiceBalance;
+
 use App\Base\Task;
 use App\Core\DB;
 use App\Core\Auth;
@@ -25,7 +28,7 @@ class Invoice extends Task
             'invoice_type' => 'in:tax_invoice,bill_of_supply,export,retail,proforma',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['client_id' => 'clients', 'quote_id' => 'quotes', 'location_id' => 'inventory_locations', 'shift_id' => 'cashier_shifts', 'items.product_id' => 'products']);
         $this->requirePermission('invoices', 'create');
         $locationId = (int)(Auth::counterLocationId() ?: ($input['location_id'] ?? InventoryStock::defaultLocation($businessId)));
         $shiftId = !empty($input['shift_id']) ? (int)$input['shift_id'] : null;
@@ -34,7 +37,7 @@ class Invoice extends Task
             if (!$openShift) $this->fail('Open your cashier shift before billing.', 409);
             $shiftId = (int)$openShift->id;
         }
-        $this->validateItems($input['items'] ?? []);
+        $this->validateItems($input['items'] ?? [], $businessId);
 
         // Determine supply type (intra-state = CGST+SGST, inter-state = IGST)
         $clientId = !empty($input['client_id']) ? (int)$input['client_id'] : null;
@@ -167,7 +170,7 @@ class Invoice extends Task
             'invoice_type' => 'in:tax_invoice,bill_of_supply,export,retail,proforma',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['client_id' => 'clients', 'location_id' => 'inventory_locations', 'items.product_id' => 'products']);
         $this->requirePermission('invoices', 'edit');
         $invoice    = $this->findInvoice((int)$input['id'], $businessId);
 
@@ -175,8 +178,14 @@ class Invoice extends Task
             $this->fail('Cancelled invoices cannot be edited.');
 
         $wasSent = $invoice->status !== 'draft';
+        $before  = [
+            'status'   => $invoice->status,
+            'total'    => (float)$invoice->total,
+            'client_id'=> $invoice->client_id,
+            'items'    => DB::select('SELECT description, quantity, unit_price, discount_pct, gst_rate, total FROM invoice_items WHERE invoice_id = ? ORDER BY sort_order', [$invoice->id]),
+        ];
 
-        $this->validateItems($input['items'] ?? []);
+        $this->validateItems($input['items'] ?? [], $businessId);
         $clientId   = !empty($input['client_id']) ? (int)$input['client_id'] : null;
         $locationId = (int)(Auth::counterLocationId() ?: ($input['location_id'] ?? $invoice->location_id ?? 0));
         // client_id is optional — retail/walk-in invoices
@@ -195,7 +204,7 @@ class Invoice extends Task
 
         // For sent/partial/overdue invoices: recalculate amount_due based on existing payments
         $amountPaid = (float)($invoice->amount_paid ?? 0);
-        $newAmountDue = round($totals['total'] - $amountPaid, 2);
+        $newAmountDue = Money::round($totals['total'] - $amountPaid, 2);
         if ($newAmountDue < 0) $newAmountDue = 0;
         $newStatus = $invoice->status;
         if ($wasSent) {
@@ -244,6 +253,24 @@ class Invoice extends Task
         // Re-post stock movements for sent invoices
         if ($wasSent) {
             InventoryStock::postDocument($businessId, (int)($locationId ?: InventoryStock::defaultLocation($businessId)), 'invoice', (int)$invoice->id, 'invoice_items', 'invoice_id', 'sale', -1, $this->userId());
+        }
+
+        // Balance from payments, credit notes and debit notes
+        InvoiceBalance::recalc((int)$invoice->id, $businessId);
+
+        // An invoice the customer may already have is being changed: keep a record
+        if ($wasSent) {
+            DB::statement(
+                "INSERT INTO audit_log (business_id, user_id, action, entity_type, entity_id, snapshot, note)
+                 VALUES (?, ?, 'update', 'invoice', ?, ?, ?)",
+                [
+                    $businessId,
+                    $this->userId(),
+                    $invoice->id,
+                    json_encode(['before' => $before, 'after_total' => $totals['total']]),
+                    'Invoice ' . ($invoice->number ?: '#' . $invoice->id) . ' edited after it was ' . $before['status'],
+                ]
+            );
         }
 
         return $this->success(['invoice_id' => $invoice->id], 'Invoice updated.');
@@ -640,12 +667,17 @@ class Invoice extends Task
 
     public function updateOverdue(array $input): array
     {
+        // Only the signed-in business's own invoices
+        $businessId = $this->requireBusiness();
+        $this->requirePermission('invoices', 'edit');
         DB::statement(
             "UPDATE invoices
              SET status = 'overdue'
-             WHERE status IN ('sent','partial')
+             WHERE business_id = ?
+               AND status IN ('sent','partial')
                AND due_date < CURDATE()
-               AND deleted_at IS NULL"
+               AND deleted_at IS NULL",
+            [$businessId]
         );
 
         return $this->success(null, 'Overdue statuses updated.');
@@ -666,9 +698,10 @@ class Invoice extends Task
         return $invoice;
     }
 
-    private function validateItems(array $items): void
+    private function validateItems(array $items, int $businessId = 0): void
     {
         if (empty($items)) $this->fail('At least one item is required.');
+        $this->validateRates($items, $businessId);
         $productIds = [];
         foreach ($items as $i => $item) {
             if (empty($item['description'])) $this->fail("Item " . ($i + 1) . ": description is required.");
@@ -693,7 +726,11 @@ class Invoice extends Task
     private function resolveSupplyType(int $businessId, ?int $clientId, array $input, int $locationId = 0): string
     {
         // Allow explicit override
-        if (!empty($input['supply_type'])) return $input['supply_type'];
+        if (!empty($input['supply_type'])) {
+            if (!in_array($input['supply_type'], ['intra', 'inter'], true))
+                $this->fail('Supply type must be intra or inter.', 422);
+            return $input['supply_type'];
+        }
 
         // Use location state_id if set, otherwise fall back to business state_id
         $sellerStateId = null;
@@ -706,7 +743,7 @@ class Invoice extends Task
             $sellerStateId = $business->state_id ?? null;
         }
 
-        $client = DB::selectOne("SELECT state_id FROM clients WHERE id = ? LIMIT 1", [$clientId]);
+        $client = DB::selectOne("SELECT state_id FROM clients WHERE id = ? AND business_id = ? LIMIT 1", [$clientId, $businessId]);
 
         if (!$sellerStateId || !$client) return 'intra';
 
@@ -733,22 +770,22 @@ class Invoice extends Task
             $price   = (float)($item['unit_price'] ?? 0);
             $discPct = (float)($item['discount_pct'] ?? 0);
             $lineGross = $qty * $price;
-            $lineDisc  = round($lineGross * (min($discPct, 100) / 100), 2);
+            $lineDisc  = Money::round($lineGross * (min($discPct, 100) / 100), 2);
             $grossSubtotal    += $lineGross;
             $itemDiscountTotal += $lineDisc;
         }
 
-        $afterItemDiscount = round($grossSubtotal - $itemDiscountTotal, 2);
+        $afterItemDiscount = Money::round($grossSubtotal - $itemDiscountTotal, 2);
 
         // Invoice-level discount on amount after item discounts
         if ($discountType === 'percent') {
-            $invoiceDiscount = round($afterItemDiscount * (min($discountValue, 100) / 100), 2);
+            $invoiceDiscount = Money::round($afterItemDiscount * (min($discountValue, 100) / 100), 2);
         } else {
-            $invoiceDiscount = round(min($discountValue, $afterItemDiscount), 2);
+            $invoiceDiscount = Money::round(min($discountValue, $afterItemDiscount), 2);
         }
 
-        $discount = round($itemDiscountTotal + $invoiceDiscount, 2);
-        $subtotal = round($afterItemDiscount - $invoiceDiscount, 2);
+        $discount = Money::round($itemDiscountTotal + $invoiceDiscount, 2);
+        $subtotal = Money::round($afterItemDiscount - $invoiceDiscount, 2);
 
         // Allocate taxable values identically to saved items, including the final cent remainder.
         $allocated = 0;
@@ -758,27 +795,32 @@ class Invoice extends Task
             $discPct = (float)($item['discount_pct'] ?? 0);
             $gstRate = (float)($item['gst_rate']   ?? 0);
             $lineGross = $qty * $price;
-            $lineAfterItemDisc = $lineGross - round($lineGross * (min($discPct, 100) / 100), 2);
+            $lineAfterItemDisc = $lineGross - Money::round($lineGross * (min($discPct, 100) / 100), 2);
             $ratio     = $afterItemDiscount > 0 ? $lineAfterItemDisc / $afterItemDiscount : 0;
-            $taxable = round($subtotal * $ratio, 2);
-            if ($index === array_key_last($items)) $taxable = round($subtotal - $allocated, 2);
+            $taxable = Money::round($subtotal * $ratio, 2);
+            if ($index === array_key_last($items)) $taxable = Money::round($subtotal - $allocated, 2);
             $allocated += $taxable;
 
             if ($supplyType === 'intra') {
-                $cgstAmt   = round($taxable * ($gstRate / 2 / 100), 2);
-                $sgstAmt   = round($taxable * ($gstRate / 2 / 100), 2);
+                $cgstAmt   = Money::round($taxable * ($gstRate / 2 / 100), 2);
+                $sgstAmt   = Money::round($taxable * ($gstRate / 2 / 100), 2);
                 $cgstTotal += $cgstAmt;
                 $sgstTotal += $sgstAmt;
             } elseif ($supplyType === 'inter') {
-                $igstAmt   = round($taxable * ($gstRate / 100), 2);
+                $igstAmt   = Money::round($taxable * ($gstRate / 100), 2);
                 $igstTotal += $igstAmt;
             }
         }
 
-        $taxTotal = $cgstTotal + $sgstTotal + $igstTotal + $utgstTotal;
+        // Same order of rounding as calcInvoice() in src/utils/invoice.js
+        $cgstTotal  = Money::round2($cgstTotal);
+        $sgstTotal  = Money::round2($sgstTotal);
+        $igstTotal  = Money::round2($igstTotal);
+        $utgstTotal = Money::round2($utgstTotal);
+        $taxTotal = Money::round2($cgstTotal + $sgstTotal + $igstTotal + $utgstTotal);
         $rawTotal = $subtotal + $taxTotal;
-        $total    = round($rawTotal);
-        $roundOff = round($total - $rawTotal, 2);
+        $total    = Money::round($rawTotal);
+        $roundOff = Money::round($total - $rawTotal, 2);
 
         return compact('subtotal', 'cgstTotal', 'sgstTotal', 'igstTotal', 'utgstTotal', 'taxTotal', 'discount', 'total', 'roundOff') + [
             'cgst_total'  => $cgstTotal,
@@ -799,7 +841,7 @@ class Invoice extends Task
             $price   = (float)($item['unit_price'] ?? 0);
             $discPct = (float)($item['discount_pct'] ?? 0);
             $lineGross = $qty * $price;
-            $afterItemDiscount += $lineGross - round($lineGross * (min($discPct, 100) / 100), 2);
+            $afterItemDiscount += $lineGross - Money::round($lineGross * (min($discPct, 100) / 100), 2);
         }
 
         $rows = [];
@@ -811,11 +853,11 @@ class Invoice extends Task
             $gstRate = (float)($item['gst_rate']    ?? 0);
 
             $lineGross = $qty * $price;
-            $itemDiscAmt = round($lineGross * (min($discPct, 100) / 100), 2);
+            $itemDiscAmt = Money::round($lineGross * (min($discPct, 100) / 100), 2);
             $lineAfterItemDisc = $lineGross - $itemDiscAmt;
             $ratio = $afterItemDiscount > 0 ? $lineAfterItemDisc / $afterItemDiscount : 0;
-            $taxable = round($discountedSubtotal * $ratio, 2);
-            if ($i === array_key_last($items)) $taxable = round($discountedSubtotal - $allocated, 2);
+            $taxable = Money::round($discountedSubtotal * $ratio, 2);
+            if ($i === array_key_last($items)) $taxable = Money::round($discountedSubtotal - $allocated, 2);
             $allocated += $taxable;
 
             $cgstRate = $sgstRate = $igstRate = $utgstRate = 0.0;
@@ -823,11 +865,11 @@ class Invoice extends Task
 
             if ($supplyType === 'intra') {
                 $cgstRate = $sgstRate = $gstRate / 2;
-                $cgstAmt  = round($taxable * ($cgstRate / 100), 2);
-                $sgstAmt  = round($taxable * ($sgstRate / 100), 2);
+                $cgstAmt  = Money::round($taxable * ($cgstRate / 100), 2);
+                $sgstAmt  = Money::round($taxable * ($sgstRate / 100), 2);
             } elseif ($supplyType === 'inter') {
                 $igstRate = $gstRate;
-                $igstAmt  = round($taxable * ($igstRate / 100), 2);
+                $igstAmt  = Money::round($taxable * ($igstRate / 100), 2);
             }
 
             $total = $taxable + $cgstAmt + $sgstAmt + $igstAmt + $utgstAmt;
@@ -841,7 +883,7 @@ class Invoice extends Task
                 'quantity'     => $qty,
                 'unit_price'   => $price,
                 'discount_pct' => $discPct,
-                'discount_amt' => round($lineGross - $taxable, 2),
+                'discount_amt' => Money::round($lineGross - $taxable, 2),
                 'taxable_amt'  => $taxable,
                 'gst_rate'     => $gstRate,
                 'cgst_rate'    => $cgstRate,

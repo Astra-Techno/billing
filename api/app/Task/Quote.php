@@ -2,6 +2,8 @@
 
 namespace App\Task;
 
+use App\Core\Money;
+
 use App\Base\Task;
 use App\Core\DB;
 use App\Tables\Quote as QuoteTable;
@@ -21,9 +23,9 @@ class Quote extends Task
             'items'      => 'required',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['client_id' => 'clients', 'items.product_id' => 'products']);
         $this->requirePermission('quotes', 'create');
-        $this->validateItems($input['items'] ?? []);
+        $this->validateItems($input['items'] ?? [], $businessId);
 
         $supplyType = $this->resolveSupplyType($businessId, (int)$input['client_id'], $input);
         $totals     = $this->calculateTotals($input['items'], $supplyType);
@@ -74,14 +76,14 @@ class Quote extends Task
             'items'     => 'required',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['client_id' => 'clients', 'items.product_id' => 'products']);
         $this->requirePermission('quotes', 'edit');
         $quote      = $this->findQuote((int)$input['id'], $businessId);
 
         if ($quote->status !== 'draft')
             $this->fail('Only draft quotes can be edited.');
 
-        $this->validateItems($input['items'] ?? []);
+        $this->validateItems($input['items'] ?? [], $businessId);
         $supplyType = $this->resolveSupplyType($businessId, (int)$input['client_id'], $input);
         $totals     = $this->calculateTotals($input['items'], $supplyType);
 
@@ -256,9 +258,10 @@ class Quote extends Task
         return $quote;
     }
 
-    private function validateItems(array $items): void
+    private function validateItems(array $items, int $businessId = 0): void
     {
         if (empty($items)) $this->fail('At least one item is required.');
+        $this->validateRates($items, $businessId);
         foreach ($items as $i => $item) {
             if (empty($item['description']))   $this->fail("Item " . ($i + 1) . ": description is required.");
             if ((float)($item['quantity'] ?? 0) <= 0) $this->fail("Item " . ($i + 1) . ": quantity must be > 0.");
@@ -267,10 +270,14 @@ class Quote extends Task
 
     private function resolveSupplyType(int $businessId, int $clientId, array $input): string
     {
-        if (!empty($input['supply_type'])) return $input['supply_type'];
+        if (!empty($input['supply_type'])) {
+            if (!in_array($input['supply_type'], ['intra', 'inter'], true))
+                $this->fail('Supply type must be intra or inter.', 422);
+            return $input['supply_type'];
+        }
 
         $business = DB::selectOne("SELECT state_id FROM businesses WHERE id = ? LIMIT 1", [$businessId]);
-        $client   = DB::selectOne("SELECT state_id FROM clients WHERE id = ? LIMIT 1", [$clientId]);
+        $client   = DB::selectOne("SELECT state_id FROM clients WHERE id = ? AND business_id = ? LIMIT 1", [$clientId, $businessId]);
 
         if (!$business || !$client) return 'intra';
         return ($business->state_id == $client->state_id) ? 'intra' : 'inter';
@@ -285,20 +292,25 @@ class Quote extends Task
             $price   = (float)($item['unit_price']  ?? 0);
             $discPct = (float)($item['discount_pct']?? 0);
             $gstRate = (float)($item['gst_rate']    ?? 0);
-            $taxable = ($qty * $price) - round(($qty * $price) * ($discPct / 100), 2);
-            $discount += round(($qty * $price) * ($discPct / 100), 2);
+            $taxable = Money::round2(($qty * $price) - Money::round(($qty * $price) * ($discPct / 100), 2));
+            $discount += Money::round(($qty * $price) * ($discPct / 100), 2);
             $subtotal += $taxable;
 
             if ($supplyType === 'intra') {
-                $cgstTotal += round($taxable * ($gstRate / 2 / 100), 2);
-                $sgstTotal += round($taxable * ($gstRate / 2 / 100), 2);
+                $cgstTotal += Money::round($taxable * ($gstRate / 2 / 100), 2);
+                $sgstTotal += Money::round($taxable * ($gstRate / 2 / 100), 2);
             } else {
-                $igstTotal += round($taxable * ($gstRate / 100), 2);
+                $igstTotal += Money::round($taxable * ($gstRate / 100), 2);
             }
         }
 
-        $taxTotal = $cgstTotal + $sgstTotal + $igstTotal;
-        $total    = round($subtotal + $taxTotal);
+        $subtotal  = Money::round2($subtotal);
+        $discount  = Money::round2($discount);
+        $cgstTotal = Money::round2($cgstTotal);
+        $sgstTotal = Money::round2($sgstTotal);
+        $igstTotal = Money::round2($igstTotal);
+        $taxTotal  = Money::round2($cgstTotal + $sgstTotal + $igstTotal);
+        $total     = Money::round($subtotal + $taxTotal);
 
         return compact('subtotal', 'cgstTotal', 'sgstTotal', 'igstTotal', 'utgstTotal', 'taxTotal', 'discount', 'total') + [
             'cgst_total' => $cgstTotal, 'sgst_total' => $sgstTotal,
@@ -315,19 +327,19 @@ class Quote extends Task
             $price   = (float)($item['unit_price']  ?? 0);
             $discPct = (float)($item['discount_pct']?? 0);
             $gstRate = (float)($item['gst_rate']    ?? 0);
-            $discAmt = round($qty * $price * ($discPct / 100), 2);
-            $taxable = $qty * $price - $discAmt;
+            $discAmt = Money::round($qty * $price * ($discPct / 100), 2);
+            $taxable = Money::round2($qty * $price - $discAmt);
 
             $cgstRate = $sgstRate = $igstRate = 0.0;
             $cgstAmt  = $sgstAmt  = $igstAmt  = 0.0;
 
             if ($supplyType === 'intra') {
                 $cgstRate = $sgstRate = $gstRate / 2;
-                $cgstAmt  = round($taxable * ($cgstRate / 100), 2);
-                $sgstAmt  = round($taxable * ($sgstRate / 100), 2);
+                $cgstAmt  = Money::round($taxable * ($cgstRate / 100), 2);
+                $sgstAmt  = Money::round($taxable * ($sgstRate / 100), 2);
             } else {
                 $igstRate = $gstRate;
-                $igstAmt  = round($taxable * ($gstRate / 100), 2);
+                $igstAmt  = Money::round($taxable * ($gstRate / 100), 2);
             }
 
             $rows[] = [

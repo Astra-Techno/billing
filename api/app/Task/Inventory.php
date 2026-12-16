@@ -135,7 +135,7 @@ class Inventory extends Task
 
     public function createTransfer(array $input): array
     {
-        $businessId=$this->requireBusiness(); $this->requireRole(['owner','admin','accountant']);
+        $businessId=$this->requireBusiness(); $this->assertOwned($businessId, $input, ['from_location_id' => 'inventory_locations', 'to_location_id' => 'inventory_locations', 'items.product_id' => 'products']); $this->requireRole(['owner','admin','accountant']);
         $from=(int)($input['from_location_id']??0); $to=(int)($input['to_location_id']??0); if(!$from||!$to||$from===$to)$this->fail('Choose two different locations.');
         $items=array_values(array_filter($input['items']??[],fn($i)=>(int)($i['product_id']??0)>0&&(float)($i['quantity']??0)>0)); if(!$items)$this->fail('Add at least one product.');
         $number='TR-'.date('Ymd').'-'.str_pad((string)((int)(DB::selectOne('SELECT COUNT(*) c FROM stock_transfers WHERE business_id=?',[$businessId])->c??0)+1),4,'0',STR_PAD_LEFT);

@@ -889,7 +889,7 @@ async function saveSequences() {
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-sm font-semibold text-gray-800">Company Logo</p>
-            <p class="text-xs text-gray-400 mt-0.5">PNG, JPG or SVG · Max 2 MB</p>
+            <p class="text-xs text-gray-400 mt-0.5">PNG, JPG, GIF or WebP · Max 2 MB</p>
             <div class="flex gap-2 mt-2">
               <button type="button" @click="pickLogo" :disabled="logoUploading" class="btn-primary btn-sm">
                 <svg v-if="logoUploading" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
@@ -899,7 +899,7 @@ async function saveSequences() {
                 class="btn-outline btn-sm text-red-500 border-red-200 hover:bg-red-50">Remove</button>
             </div>
           </div>
-          <input ref="logoFileInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+          <input ref="logoFileInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
             class="hidden" @change="onLogoFile" />
         </div>
 

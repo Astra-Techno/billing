@@ -2,6 +2,8 @@
 
 namespace App\Task;
 
+use App\Core\InvoiceBalance;
+
 use App\Base\Task;
 use App\Core\DB;
 use App\Core\InventoryStock;
@@ -23,7 +25,7 @@ class CreditNote extends Task
             'items'      => 'required',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['items.product_id' => 'products']);
         $this->requirePermission('credit_notes', 'create');
         $items      = $input['items'] ?? [];
 
@@ -88,7 +90,7 @@ class CreditNote extends Task
             [$cn->id]
         );
         if ($cn->reason === 'return') {
-            $invoice = DB::selectOne('SELECT location_id FROM invoices WHERE id = ?', [$cn->invoice_id]);
+            $invoice = DB::selectOne('SELECT location_id FROM invoices WHERE id = ? AND business_id = ?', [$cn->invoice_id, $businessId]);
             InventoryStock::postDocument($businessId, (int)($invoice->location_id ?: InventoryStock::defaultLocation($businessId)), 'credit_note', (int)$cn->id, 'credit_note_items', 'credit_note_id', 'sale_return', 1, $this->userId());
         }
 
@@ -108,28 +110,20 @@ class CreditNote extends Task
         if (!$cn || (int)$cn->business_id !== $businessId) $this->fail('Credit note not found.', 404);
         if ($cn->status !== 'issued') $this->fail('Credit note must be issued before adjustment.');
 
-        $creditAmount = (float)$cn->total;
         $invoice      = DB::selectOne(
-            "SELECT * FROM invoices WHERE id = ? AND deleted_at IS NULL LIMIT 1",
-            [$cn->invoice_id]
+            "SELECT id FROM invoices WHERE id = ? AND business_id = ? AND deleted_at IS NULL LIMIT 1 FOR UPDATE",
+            [$cn->invoice_id, $businessId]
         );
 
         if (!$invoice) $this->fail('Original invoice not found.', 404);
 
-        $newDue    = max(0, round((float)$invoice->amount_due - $creditAmount, 2));
-        $newPaid   = round((float)$invoice->total - $newDue, 2);
-        $status    = $newDue <= 0 ? 'paid' : ($newPaid > 0 ? 'partial' : $invoice->status);
-
         DB::statement(
-            "UPDATE invoices SET amount_due = ?, amount_paid = ?, status = ? WHERE id = ?",
-            [$newDue, $newPaid, $status, $invoice->id]
+            "UPDATE credit_notes SET status = 'adjusted' WHERE id = ? AND business_id = ?",
+            [$cn->id, $businessId]
         );
-        DB::statement(
-            "UPDATE credit_notes SET status = 'adjusted' WHERE id = ?",
-            [$cn->id]
-        );
+        $balance = InvoiceBalance::recalc((int)$invoice->id, $businessId);
 
-        return $this->success(['invoice_balance' => $newDue], 'Credit note adjusted against invoice.');
+        return $this->success(['invoice_balance' => $balance['amount_due']], 'Credit note adjusted against invoice.');
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

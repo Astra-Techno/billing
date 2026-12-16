@@ -19,7 +19,7 @@ class Expense extends Task
             'expense_date' => 'required|date',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['category_id' => 'expense_categories']);
         $this->requirePermission('expenses', 'create');
         $total      = (float)$input['total_amount'];
         $gstAmt     = (float)($input['gst_amount'] ?? 0);
@@ -55,7 +55,7 @@ class Expense extends Task
             'expense_date' => 'required|date',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['category_id' => 'expense_categories']);
         $this->requirePermission('expenses', 'edit');
         $expense    = $this->findExpense((int)$input['id'], $businessId);
 

@@ -21,7 +21,7 @@ class DeliveryChallan extends Task
             'items'        => 'required',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['client_id' => 'clients', 'items.product_id' => 'products']);
         $this->requirePermission('delivery_challans', 'create');
         $number     = Sequence::generate($businessId, 'dc');
 
@@ -55,7 +55,7 @@ class DeliveryChallan extends Task
             'client_id' => 'required|integer',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['client_id' => 'clients', 'items.product_id' => 'products']);
         $this->requirePermission('delivery_challans', 'edit');
         $dc = DCTable::find((int)$input['id']);
 

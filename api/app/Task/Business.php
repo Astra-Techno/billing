@@ -134,13 +134,14 @@ class Business extends Task
         if (!$data) $this->fail('No image data provided.');
 
         // Expect base64 data URL: data:image/png;base64,....
-        if (!preg_match('/^data:(image\/(png|jpg|jpeg|gif|webp|svg\+xml));base64,(.+)$/i', $data, $m)) {
+        // SVG is not accepted: it can carry scripts and is served from our domain.
+        if (!preg_match('/^data:image\/(png|jpg|jpeg|gif|webp);base64,(.+)$/i', $data, $m)) {
             $this->fail('Invalid image format. Use PNG, JPG, GIF, or WebP.');
         }
-        $mime    = $m[1];
-        $ext     = strtolower(str_replace(['svg+xml'], ['svg'], $m[2]));
-        $raw     = base64_decode($m[3]);
+        $raw = base64_decode($m[2], true);
         if (!$raw || strlen($raw) > 2 * 1024 * 1024) $this->fail('Image too large. Max 2 MB.');
+        $ext = self::imageExtension($raw);
+        if (!$ext) $this->fail('Invalid image format. Use PNG, JPG, GIF, or WebP.');
 
         $logoDir = ($_ENV['STORAGE_PATH'] ?? (dirname(__DIR__, 2) . '/storage')) . '/logos';
         if (!is_dir($logoDir)) mkdir($logoDir, 0755, true);
@@ -152,7 +153,7 @@ class Business extends Task
             if (file_exists($old)) @unlink($old);
         }
 
-        $filename = 'biz_' . $businessId . '_' . time() . '.' . $ext;
+        $filename = 'biz_' . $businessId . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
         file_put_contents($logoDir . '/' . $filename, $raw);
 
         $url = (($_ENV['DESKTOP_MODE'] ?? '') === 'true' ? '/api' : rtrim($_ENV['APP_URL'] ?? '', '/')) . '/storage/logos/' . $filename;
@@ -287,9 +288,10 @@ class Business extends Task
             $this->fail('Image must be PNG or JPEG.');
         }
 
-        $raw  = base64_decode(preg_replace('/^data:image\/\w+;base64,/', '', $data));
-        $size = strlen($raw);
+        $raw  = base64_decode(preg_replace('/^data:image\/\w+;base64,/', '', $data), true);
+        $size = $raw === false ? 0 : strlen($raw);
         if ($size > 2 * 1024 * 1024) $this->fail('QR image must be under 2 MB.');
+        if (!$raw || !self::imageExtension($raw)) $this->fail('Image must be PNG or JPEG.');
 
         $business = BusinessTable::findOrFail($businessId);
         $business->fill(['upi_qr_image' => $data]);
@@ -454,5 +456,22 @@ class Business extends Task
                 'sort_order'  => $i,
             ]);
         }
+    }
+
+    /**
+     * Look at the file's own bytes, not the name or type the browser sent.
+     * Returns the extension for PNG, JPEG, GIF or WebP images, otherwise null.
+     */
+    public static function imageExtension(string $raw): ?string
+    {
+        $info = @getimagesizefromstring($raw);
+        if (!$info) return null;
+        return match ($info[2]) {
+            IMAGETYPE_PNG  => 'png',
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_GIF  => 'gif',
+            IMAGETYPE_WEBP => 'webp',
+            default        => null,
+        };
     }
 }

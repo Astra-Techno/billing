@@ -22,7 +22,7 @@ class PurchaseOrder extends Task
             'items'       => 'required',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['supplier_id' => 'clients', 'location_id' => 'inventory_locations', 'items.product_id' => 'products']);
         $this->requirePermission('purchase_orders', 'create');
         $locationId = (int)($input['location_id'] ?? InventoryStock::defaultLocation($businessId));
         $this->validateItems($input['items'] ?? []);
@@ -64,7 +64,7 @@ class PurchaseOrder extends Task
             'items'       => 'required',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['supplier_id' => 'clients', 'location_id' => 'inventory_locations', 'items.product_id' => 'products']);
         $this->requirePermission('purchase_orders', 'edit');
         $po         = $this->findPO((int)$input['id'], $businessId);
 
