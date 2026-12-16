@@ -1,0 +1,9 @@
+# Copy to android/key.properties on the computer that builds releases.
+# key.properties and the .jks file are in .gitignore: never commit them.
+# Make the key once with:
+#   keytool -genkey -v -keystore ~/ai-billing-upload.jks -keyalg RSA \
+#     -keysize 2048 -validity 10000 -alias upload
+storePassword=the keystore password
+keyPassword=the key password
+keyAlias=upload
+storeFile=/home/you/ai-billing-upload.jks
