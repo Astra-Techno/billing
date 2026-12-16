@@ -64,7 +64,7 @@ const userInitials = computed(() =>
     <div class="flex items-center gap-1.5">
 
       <!-- Dark mode -->
-      <button @click="businessStore.toggleDarkMode()" class="hdr-btn" :title="businessStore.darkMode ? 'Light mode' : 'Dark mode'">
+      <button v-if="businessStore.darkModeReady" @click="businessStore.toggleDarkMode()" class="hdr-btn" :title="businessStore.darkMode ? 'Light mode' : 'Dark mode'">
         <svg v-if="businessStore.darkMode" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
         </svg>

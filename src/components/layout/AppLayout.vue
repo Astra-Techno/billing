@@ -52,9 +52,7 @@ onMounted(() => {
   }
   bizStore.ensureLoaded()
 
-  if (localStorage.getItem('darkMode') === 'true') {
-    document.documentElement.classList.add('dark')
-  }
+  bizStore.initDarkMode()
 
   attachAutoHideScrollbar()
 })
