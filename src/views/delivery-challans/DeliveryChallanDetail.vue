@@ -93,7 +93,7 @@ const statusLabel = s => ({ draft: 'Draft', issued: 'Issued', delivered: 'Delive
 
         <!-- Convert to Invoice (prominent for delivered challans) -->
         <RouterLink v-if="dc.status === 'delivered'" :to="`/invoices/new?from_challan=${dc.id}`"
-          class="w-full flex items-center justify-center gap-3 py-4 bg-blue-600 text-white font-extrabold text-base rounded-[1.5rem] shadow-soft hover:bg-blue-700 active:scale-[0.98] transition-all">
+          class="w-full flex items-center justify-center gap-3 py-4 bg-primary-600 text-white font-extrabold text-base rounded-[1.5rem] shadow-soft hover:bg-blue-700 active:scale-[0.98] transition-all">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
           Convert to Invoice
         </RouterLink>

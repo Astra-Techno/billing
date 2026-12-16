@@ -1168,7 +1168,7 @@ body.paper-thermal58 .print-page { width: 58mm; padding: 2mm 3mm; }
 .print-actions { position: fixed; bottom: 0; left: 0; right: 0; display: flex; gap: 8px; padding: 12px 16px; background: #1f2937; z-index: 100; }
 .print-action-btn { flex: 1; padding: 10px 0; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; background: rgba(255,255,255,0.1); color: white; font-size: 14px; font-weight: 600; cursor: pointer; }
 .print-action-btn:active { opacity: 0.7; }
-.print-action-primary { background: #2563eb; border-color: #2563eb; }
+.print-action-primary { background: rgb(var(--brand-600)); border-color: rgb(var(--brand-600)); }
 @media print {
   .no-print { display: none !important; }
   html, body { width: 100%; height: auto; margin: 0; padding: 0; }
