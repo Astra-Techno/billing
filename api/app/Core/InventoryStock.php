@@ -35,7 +35,7 @@ final class InventoryStock
         $after = round($before + $quantity, 3);
         $settings = self::settings($businessId);
         if ($after < 0 && $settings->inventory_mode === 'strict') {
-            throw new RuntimeException("Only " . max(0, $before) . " available for {$product->name} in this shop.");
+            throw new RuntimeException("Only " . max(0, $before) . " available for {$product->name} in this shop.", 422);
         }
         $cost = isset($meta['unit_cost']) ? (float)$meta['unit_cost'] : (float)$product->purchase_price;
         $average = (float)$balance->average_cost;
@@ -56,7 +56,16 @@ final class InventoryStock
     public static function postDocument(int $businessId, int $locationId, string $referenceType, int $referenceId, string $itemsTable, string $foreignKey, string $movementType, float $sign, int $userId): void
     {
         if (self::settings($businessId)->inventory_mode === 'none') return;
-        $exists = DB::selectOne('SELECT id FROM stock_movements WHERE business_id = ? AND reference_type = ? AND reference_id = ? LIMIT 1', [$businessId, $referenceType, $referenceId]);
+        // Already posted? Reversed movements don't count, so an edited document can post again.
+        // Products no longer tracked are ignored: move() skips them, so they never get a reversal.
+        $exists = DB::selectOne(
+            'SELECT sm.id FROM stock_movements sm
+             INNER JOIN products p ON p.id = sm.product_id AND p.active = 1 AND p.track_stock = 1
+             WHERE sm.business_id = ? AND sm.reference_type = ? AND sm.reference_id = ?
+               AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reversal_of_id = sm.id)
+             LIMIT 1',
+            [$businessId, $referenceType, $referenceId]
+        );
         if ($exists) return;
         $hasBatch = DB::selectOne("SHOW COLUMNS FROM {$itemsTable} LIKE 'batch_no'");
         $cols = 'product_id, quantity, unit_price';
