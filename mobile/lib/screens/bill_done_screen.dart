@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'bill_detail_screen.dart';
 import 'printer_screen.dart';
+import '../core/strings.dart';
 
 /// Shown after a sale. Pops true for Next bill, false for Done.
 class BillDoneScreen extends StatefulWidget {
@@ -70,7 +71,7 @@ class _BillDoneScreenState extends State<BillDoneScreen> {
       if (mounted) {
         showMessage(
           context,
-          'Could not open sharing on this phone.',
+          t('Could not open sharing on this phone.'),
           error: true,
         );
       }
@@ -100,7 +101,10 @@ class _BillDoneScreenState extends State<BillDoneScreen> {
         await session.printer.printInvoice(session.api, widget.invoiceId);
       }
       if (mounted) {
-        showMessage(context, 'Sent to ${session.printer.printer!.name}');
+        showMessage(
+          context,
+          t('Sent to {printer}', {'printer': session.printer.printer!.name}),
+        );
       }
     } on PrinterException catch (e) {
       if (mounted) showMessage(context, e.message, error: true);
@@ -156,10 +160,10 @@ class _BillDoneScreenState extends State<BillDoneScreen> {
                 const SizedBox(height: 20),
                 Text(
                   _offline
-                      ? 'Sale saved on phone'
+                      ? t('Sale saved on phone')
                       : widget.paid
-                      ? 'Sale complete'
-                      : 'Saved to pay later',
+                      ? t('Sale complete')
+                      : t('Saved to pay later'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 26,
@@ -178,16 +182,18 @@ class _BillDoneScreenState extends State<BillDoneScreen> {
                 const SizedBox(height: 6),
                 Text(
                   _offline
-                      ? 'Bill number pending · ${widget.customer}'
-                      : '${widget.number ?? 'Bill'} · ${widget.customer}',
+                      ? '${t('Bill number pending')} · ${widget.customer}'
+                      : '${widget.number ?? t('Bill')} · ${widget.customer}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: AppColors.muted, fontSize: 16),
                 ),
                 if (_offline) ...[
                   const SizedBox(height: 14),
-                  const OfflineNote(
-                    'It will be sent by itself when the internet is back, '
-                    'and gets its bill number then.',
+                  OfflineNote(
+                    t(
+                      'It will be sent by itself when the internet is back, '
+                      'and gets its bill number then.',
+                    ),
                   ),
                 ],
                 const SizedBox(height: 24),
@@ -196,7 +202,7 @@ class _BillDoneScreenState extends State<BillDoneScreen> {
                     if (!_offline) ...[
                       _DoneAction(
                         icon: Icons.share_rounded,
-                        label: 'Share',
+                        label: t('Share'),
                         busy: _sharing,
                         onTap: _share,
                       ),
@@ -205,7 +211,7 @@ class _BillDoneScreenState extends State<BillDoneScreen> {
                     _DoneAction(
                       key: const Key('print-bill'),
                       icon: Icons.print_outlined,
-                      label: _offline ? 'Print receipt' : 'Print',
+                      label: _offline ? t('Print receipt') : t('Print'),
                       busy: _printing,
                       onTap: _print,
                     ),
@@ -213,7 +219,7 @@ class _BillDoneScreenState extends State<BillDoneScreen> {
                       const SizedBox(width: 10),
                       _DoneAction(
                         icon: Icons.receipt_long_rounded,
-                        label: 'View bill',
+                        label: t('View bill'),
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) =>
@@ -227,12 +233,12 @@ class _BillDoneScreenState extends State<BillDoneScreen> {
                 const Spacer(),
                 FilledButton(
                   onPressed: () => Navigator.of(context).pop(true),
-                  child: const Text('Next bill'),
+                  child: Text(t('Next bill')),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
-                  child: const Text('Done'),
+                  child: Text(t('Done')),
                 ),
               ],
             ),

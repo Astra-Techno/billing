@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import 'customer_picker.dart';
 import 'pay_screen.dart';
 import 'scan_screen.dart';
+import '../core/strings.dart';
 
 /// What the Pay screen needs to finish a sale.
 class BillDraft {
@@ -197,14 +198,21 @@ class _NewBillScreenState extends State<NewBillScreen> {
     final hit = findProductByCode(_products, code);
     if (hit == null) {
       return ScanOutcome(
-        'No item has barcode $code. Add it to the item on the web app.',
+        t('No item has barcode {code}. Add it to the item on the web app.', {
+          'code': code,
+        }),
       );
     }
     setState(() => _cart.add(hit));
     final id = int.tryParse('${hit['id']}') ?? 0;
     final qty = _cart.qtyOf(id);
     return ScanOutcome(
-      '${hit['name']} added${qty > 1 ? ' (${qty.toStringAsFixed(qty == qty.roundToDouble() ? 0 : 2)} in bill)' : ''}',
+      qty > 1
+          ? t('{item} added ({n} in bill)', {
+              'item': hit['name'],
+              'n': qty.toStringAsFixed(qty == qty.roundToDouble() ? 0 : 2),
+            })
+          : t('{item} added', {'item': hit['name']}),
       added: true,
     );
   }
@@ -247,9 +255,9 @@ class _NewBillScreenState extends State<NewBillScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('New bill'),
+        title: Text(t('New bill')),
         leading: IconButton(
-          tooltip: 'Close',
+          tooltip: t('Close'),
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
@@ -272,18 +280,20 @@ class _NewBillScreenState extends State<NewBillScreen> {
                       )
                     : Avatar('${_client!['name']}'),
                 title: Text(
-                  _client == null ? 'Walk-in customer' : '${_client!['name']}',
+                  _client == null
+                      ? t('Walk-in customer')
+                      : '${_client!['name']}',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
                   _client == null
-                      ? 'Tap to add a customer'
+                      ? t('Tap to add a customer')
                       : '${_client!['mobile'] ?? _client!['company'] ?? ''}',
                 ),
                 trailing: _client == null
                     ? const Icon(Icons.chevron_right_rounded)
                     : IconButton(
-                        tooltip: 'Remove customer',
+                        tooltip: t('Remove customer'),
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () => setState(() => _client = null),
                       ),
@@ -298,18 +308,18 @@ class _NewBillScreenState extends State<NewBillScreen> {
               onSubmitted: _addExact,
               textInputAction: TextInputAction.done,
               decoration: InputDecoration(
-                hintText: 'Search items or type a barcode',
+                hintText: t('Search items or type a barcode'),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _search.text.isEmpty
                     ? IconButton(
                         key: const Key('scan-barcode'),
-                        tooltip: 'Scan barcode',
+                        tooltip: t('Scan barcode'),
                         color: AppColors.primary,
                         icon: const Icon(Icons.qr_code_scanner_rounded),
                         onPressed: _loading ? null : _scan,
                       )
                     : IconButton(
-                        tooltip: 'Clear',
+                        tooltip: t('Clear'),
                         icon: const Icon(Icons.clear_rounded),
                         onPressed: () => setState(_search.clear),
                       ),
@@ -320,8 +330,11 @@ class _NewBillScreenState extends State<NewBillScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: OfflineNote(
-                'No internet. Showing items saved ${savedWhen(_offlineSince!)}. '
-                'Cash, UPI and card sales are kept on the phone and sent later.',
+                t(
+                  'No internet. Showing items saved {when}. '
+                  'Cash, UPI and card sales are kept on the phone and sent later.',
+                  {'when': savedWhen(_offlineSince!)},
+                ),
               ),
             ),
           if (!_loading && _categories.length > 2)
@@ -335,7 +348,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        label: Text(c),
+                        label: Text(c == 'All' || c == 'Others' ? t(c) : c),
                         selected: _category == c,
                         showCheckmark: false,
                         onSelected: (_) => setState(() => _category = c),
@@ -358,8 +371,8 @@ class _NewBillScreenState extends State<NewBillScreen> {
     if (items.isEmpty) {
       return EmptyNote(
         _products.isEmpty
-            ? 'No items yet. Add products on the web app and pull to refresh.'
-            : 'No item matches your search.',
+            ? t('No items yet. Add products on the web app and pull to refresh.')
+            : t('No item matches your search.'),
         icon: Icons.inventory_2_outlined,
       );
     }
@@ -394,7 +407,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
                         const SizedBox(height: 2),
                         Text(
                           '${inr(p['price'])} / ${p['unit'] ?? 'Nos'}'
-                          '${tracks ? ' · ${stock.toStringAsFixed(stock == stock.roundToDouble() ? 0 : 2)} in stock' : ''}',
+                          '${tracks ? ' · ${t('{n} in stock', {'n': stock.toStringAsFixed(stock == stock.roundToDouble() ? 0 : 2)})}' : ''}',
                           style: TextStyle(
                             color: tracks && stock <= 0
                                 ? AppColors.danger
@@ -435,8 +448,8 @@ class _NewBillScreenState extends State<NewBillScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${count.toStringAsFixed(count == count.roundToDouble() ? 0 : 2)} '
-                    '${count == 1 ? 'item' : 'items'}',
+                    plural(count, '{n} item', '{n} items'),
+
                     style: const TextStyle(color: AppColors.muted),
                   ),
                   Text(
@@ -451,10 +464,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
             ),
             SizedBox(
               width: 170,
-              child: FilledButton(
-                onPressed: _charge,
-                child: const Text('Charge'),
-              ),
+              child: FilledButton(onPressed: _charge, child: Text(t('Charge'))),
             ),
           ],
         ),
@@ -484,7 +494,7 @@ class _Stepper extends StatelessWidget {
           side: const BorderSide(color: AppColors.primary),
         ),
         onPressed: onAdd,
-        child: const Text('Add'),
+        child: Text(t('Add')),
       );
     }
     return Container(
@@ -497,7 +507,7 @@ class _Stepper extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: 'One less',
+            tooltip: t('One less'),
             onPressed: onRemove,
             icon: const Icon(Icons.remove_rounded, color: Colors.white),
           ),
@@ -510,7 +520,7 @@ class _Stepper extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'One more',
+            tooltip: t('One more'),
             onPressed: onAdd,
             icon: const Icon(Icons.add_rounded, color: Colors.white),
           ),

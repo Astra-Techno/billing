@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import 'strings.dart';
+
 /// Error from the billing API, with the server's own message when it sent one.
 class ApiException implements Exception {
   ApiException(this.message, {this.status});
@@ -58,7 +60,9 @@ class ApiClient {
       res = await call().timeout(_timeout);
     } catch (_) {
       throw ApiException(
-        'No connection to the billing server. Check your internet and try again.',
+        t(
+          'No connection to the billing server. Check your internet and try again.',
+        ),
       );
     }
     Map<String, dynamic> body = {};
@@ -69,14 +73,14 @@ class ApiClient {
     if (res.statusCode == 401) {
       onUnauthorized?.call();
       throw ApiException(
-        body['message']?.toString() ?? 'Please sign in again.',
+        body['message']?.toString() ?? t('Please sign in again.'),
         status: 401,
       );
     }
     if (res.statusCode >= 400 || body['success'] == false) {
       throw ApiException(
         body['message']?.toString() ??
-            'Something went wrong (${res.statusCode}).',
+            t('Something went wrong ({code}).', {'code': res.statusCode}),
         status: res.statusCode,
       );
     }
@@ -145,16 +149,17 @@ class ApiClient {
           .timeout(const Duration(seconds: 60));
     } catch (_) {
       throw ApiException(
-        'Could not download the file. Check your internet and try again.',
+        t('Could not download the file. Check your internet and try again.'),
       );
     }
     if (res.statusCode == 401) {
       onUnauthorized?.call();
-      throw ApiException('Please sign in again.', status: 401);
+      throw ApiException(t('Please sign in again.'), status: 401);
     }
     if (res.statusCode >= 400) {
       throw ApiException(
-        'Could not download the file (${res.statusCode}).',
+        t('Could not download the file ({code}).', {'code': res.statusCode}),
+
         status: res.statusCode,
       );
     }

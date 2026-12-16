@@ -9,6 +9,7 @@ import 'devices_screen.dart';
 import 'printer_screen.dart';
 import 'shift_screen.dart';
 import 'waiting_bills_screen.dart';
+import '../core/strings.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
@@ -26,22 +27,28 @@ class MoreScreen extends StatelessWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Sign out of AI Billing?'),
+        title: Text(t('Sign out of AI Billing?')),
         content: Text(
           waiting == 0
-              ? 'Bills already saved stay on the server.'
-              : '$waiting ${waiting == 1 ? 'sale is' : 'sales are'} still on this phone, '
-                    'waiting for internet. They stay here and send the next time '
-                    'someone signs in to this shop on this phone.',
+              ? t('Bills already saved stay on the server.')
+              : plural(
+                  waiting,
+                  '{n} sale is still on this phone, waiting for internet. '
+                      'It stays here and sends the next time someone signs in '
+                      'to this shop on this phone.',
+                  '{n} sales are still on this phone, waiting for internet. '
+                      'They stay here and send the next time someone signs in '
+                      'to this shop on this phone.',
+                ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(t('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sign out'),
+            child: Text(t('Sign out')),
           ),
         ],
       ),
@@ -52,9 +59,9 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
-    final shop = session.business?.name ?? 'Your shop';
+    final shop = session.business?.name ?? t('Your shop');
     return Scaffold(
-      appBar: AppBar(title: const Text('More')),
+      appBar: AppBar(title: Text(t('More'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
@@ -82,7 +89,7 @@ class MoreScreen extends StatelessWidget {
                       Icons.storefront_outlined,
                       color: AppColors.primary,
                     ),
-                    title: const Text('Switch shop'),
+                    title: Text(t('Switch shop')),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
@@ -95,10 +102,8 @@ class MoreScreen extends StatelessWidget {
                     Icons.open_in_browser_rounded,
                     color: AppColors.primary,
                   ),
-                  title: const Text('Open the full web app'),
-                  subtitle: const Text(
-                    'Reports, GST returns, settings and more',
-                  ),
+                  title: Text(t('Open the full web app')),
+                  subtitle: Text(t('Reports, GST returns, settings and more')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => launchUrl(
                     webAppFor(session.api.baseUrl),
@@ -112,9 +117,9 @@ class MoreScreen extends StatelessWidget {
                       Icons.print_outlined,
                       color: AppColors.primary,
                     ),
-                    title: const Text('Bluetooth printer'),
+                    title: Text(t('Bluetooth printer')),
                     subtitle: Text(
-                      session.printer.printer?.name ?? 'Not set up yet',
+                      session.printer.printer?.name ?? t('Not set up yet'),
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => Navigator.of(context).push(
@@ -131,9 +136,11 @@ class MoreScreen extends StatelessWidget {
                         Icons.cloud_upload_outlined,
                         color: AppColors.primary,
                       ),
-                      title: const Text('Sales saved on this phone'),
+                      title: Text(t('Sales saved on this phone')),
                       subtitle: Text(
-                        n == 0 ? 'All sent' : '$n waiting for internet',
+                        n == 0
+                            ? t('All sent')
+                            : t('{n} waiting for internet', {'n': n}),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(
@@ -154,11 +161,13 @@ class MoreScreen extends StatelessWidget {
                         Icons.point_of_sale_outlined,
                         color: AppColors.primary,
                       ),
-                      title: const Text('Cashier shift'),
+                      title: Text(t('Cashier shift')),
                       subtitle: Text(
                         shift.isOpen
-                            ? 'Open since ${openedWhen(shift.shift!['opened_at'])}'
-                            : 'Not open',
+                            ? t('Open since {time}', {
+                                'time': openedWhen(shift.shift!['opened_at']),
+                              })
+                            : t('Not open'),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(
@@ -172,12 +181,23 @@ class MoreScreen extends StatelessWidget {
                     Icons.devices_outlined,
                     color: AppColors.primary,
                   ),
-                  title: const Text('Signed-in devices'),
-                  subtitle: const Text('Sign out an old or lost phone'),
+                  title: Text(t('Signed-in devices')),
+                  subtitle: Text(t('Sign out an old or lost phone')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const DevicesScreen()),
                   ),
+                ),
+                ListTile(
+                  key: const Key('more-language'),
+                  leading: const Icon(
+                    Icons.translate_rounded,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(t('Language')),
+                  subtitle: Text(appLanguage.value.nativeName),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => chooseLanguage(context),
                 ),
               ],
             ),
@@ -189,8 +209,8 @@ class MoreScreen extends StatelessWidget {
                 Icons.logout_rounded,
                 color: AppColors.danger,
               ),
-              title: const Text(
-                'Sign out',
+              title: Text(
+                t('Sign out'),
                 style: TextStyle(
                   color: AppColors.danger,
                   fontWeight: FontWeight.w600,
@@ -202,5 +222,37 @@ class MoreScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Asks which language to show and switches the whole app to it.
+Future<void> chooseLanguage(BuildContext context) async {
+  final picked = await showDialog<AppLanguage>(
+    context: context,
+    builder: (ctx) => SimpleDialog(
+      title: Text(t('Language')),
+      children: [
+        for (final lang in AppLanguage.values)
+          SimpleDialogOption(
+            key: Key('language-${lang.code}'),
+            onPressed: () => Navigator.pop(ctx, lang),
+            child: Row(
+              children: [
+                Icon(
+                  lang == appLanguage.value
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_off_rounded,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 12),
+                Text(lang.nativeName, style: const TextStyle(fontSize: 17)),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+  if (picked != null && picked != appLanguage.value) {
+    await setLanguage(picked);
   }
 }

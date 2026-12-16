@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'bill_detail_screen.dart';
 import 'customer_picker.dart';
+import '../core/strings.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -79,18 +80,20 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final created = await showAddCustomer(context);
     if (created != null) {
       await _load();
-      if (mounted) showMessage(context, '${created['name']} added');
+      if (mounted) {
+        showMessage(context, t('{item} added', {'item': created['name']}));
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Customers')),
+      appBar: AppBar(title: Text(t('Customers'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
         icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('Add'),
+        label: Text(t('Add')),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
@@ -115,8 +118,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'To collect from customers',
+                        Text(
+                          t('To collect from customers'),
                           style: TextStyle(color: AppColors.warn),
                         ),
                         Text(
@@ -140,8 +143,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 _debounce?.cancel();
                 _debounce = Timer(const Duration(milliseconds: 350), _load);
               },
-              decoration: const InputDecoration(
-                hintText: 'Search name or phone',
+              decoration: InputDecoration(
+                hintText: t('Search name or phone'),
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             ),
@@ -154,10 +157,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
             else if (_error != null)
               ErrorRetry(_error!, onRetry: _load)
             else if (_rows.isEmpty)
-              const EmptyNote(
-                'No customers yet.',
-                icon: Icons.people_alt_outlined,
-              )
+              EmptyNote(t('No customers yet.'), icon: Icons.people_alt_outlined)
             else
               Card(
                 child: Column(
@@ -186,8 +186,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                   fontWeight: FontWeight.w700,
                                 ),
                               )
-                            : const Text(
-                                'Settled',
+                            : Text(
+                                t('Settled'),
                                 style: TextStyle(color: AppColors.success),
                               ),
                       ),
@@ -261,13 +261,13 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
     final uri = Uri.https('wa.me', '/$number', {'text': text});
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
-      showMessage(context, 'Could not open WhatsApp.', error: true);
+      showMessage(context, t('Could not open WhatsApp.'), error: true);
     }
   }
 
   Future<void> _call() async {
     if (!await launchUrl(Uri(scheme: 'tel', path: _mobile)) && mounted) {
-      showMessage(context, 'Could not start a call.', error: true);
+      showMessage(context, t('Could not start a call.'), error: true);
     }
   }
 
@@ -296,7 +296,9 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
                       ),
                     const SizedBox(height: 8),
                     Text(
-                      due > 0 ? '${inr(due)} due' : 'Nothing due',
+                      due > 0
+                          ? t('{amount} due', {'amount': inr(due)})
+                          : t('Nothing due'),
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
@@ -311,7 +313,7 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
                             child: OutlinedButton.icon(
                               onPressed: _call,
                               icon: const Icon(Icons.call_rounded),
-                              label: const Text('Call'),
+                              label: Text(t('Call')),
                             ),
                           ),
                           if (due > 0) ...[
@@ -320,7 +322,7 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
                               child: FilledButton.icon(
                                 onPressed: _remind,
                                 icon: const Icon(Icons.chat_rounded),
-                                label: const Text('Remind'),
+                                label: Text(t('Remind')),
                               ),
                             ),
                           ],
@@ -331,7 +333,7 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
                 ),
               ),
             ),
-            const SectionTitle('Bills'),
+            SectionTitle(t('Bills')),
             if (_loading)
               const Padding(
                 padding: EdgeInsets.all(32),
@@ -340,7 +342,7 @@ class _CustomerBillsScreenState extends State<CustomerBillsScreen> {
             else if (_error != null)
               ErrorRetry(_error!, onRetry: _load)
             else if (_bills.isEmpty)
-              const EmptyNote('No bills for this customer yet.')
+              EmptyNote(t('No bills for this customer yet.'))
             else
               Card(
                 child: Column(

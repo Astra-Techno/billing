@@ -5,6 +5,7 @@ import '../core/printer.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../core/strings.dart';
 
 /// Pick the Bluetooth printer, print a test page, and choose whether every
 /// sale prints by itself.
@@ -56,7 +57,7 @@ class _PrinterScreenState extends State<PrinterScreen> {
       await session.printer.printBytes(
         printerTestPage(session.business?.name ?? ''),
       );
-      if (mounted) showMessage(context, 'Test page sent');
+      if (mounted) showMessage(context, t('Test page sent'));
     } on PrinterException catch (e) {
       if (mounted) showMessage(context, e.message, error: true);
     } finally {
@@ -73,10 +74,10 @@ class _PrinterScreenState extends State<PrinterScreen> {
         final chosen = printer.printer?.address;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Bluetooth printer'),
+            title: Text(t('Bluetooth printer')),
             actions: [
               IconButton(
-                tooltip: 'Look again',
+                tooltip: t('Look again'),
                 onPressed: _loading ? null : _load,
                 icon: const Icon(Icons.refresh_rounded),
               ),
@@ -85,9 +86,11 @@ class _PrinterScreenState extends State<PrinterScreen> {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              const Text(
-                'Turn the printer on and pair it once in your phone\'s Bluetooth '
-                'settings (the PIN is usually 0000 or 1234). Then pick it here.',
+              Text(
+                t(
+                  'Turn the printer on and pair it once in your phone\'s Bluetooth '
+                  'settings (the PIN is usually 0000 or 1234). Then pick it here.',
+                ),
                 style: TextStyle(color: AppColors.muted, fontSize: 15),
               ),
               const SizedBox(height: 14),
@@ -105,7 +108,9 @@ class _PrinterScreenState extends State<PrinterScreen> {
                       )
                     : _devices.isEmpty
                     ? _Problem(
-                        'No paired printers yet. Pair your printer in Bluetooth settings, then tap Look again.',
+                        t(
+                          'No paired printers yet. Pair your printer in Bluetooth settings, then tap Look again.',
+                        ),
                         onRetry: _load,
                         onSettings: printer.port.openBluetoothSettings,
                       )
@@ -146,12 +151,12 @@ class _PrinterScreenState extends State<PrinterScreen> {
                   child: SwitchListTile(
                     value: printer.autoPrint,
                     onChanged: printer.setAutoPrint,
-                    title: const Text(
-                      'Print every sale',
+                    title: Text(
+                      t('Print every sale'),
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    subtitle: const Text(
-                      'The bill prints as soon as the sale is complete',
+                    subtitle: Text(
+                      t('The bill prints as soon as the sale is complete'),
                     ),
                   ),
                 ),
@@ -165,16 +170,18 @@ class _PrinterScreenState extends State<PrinterScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.receipt_outlined),
-                  label: const Text('Print a test page'),
+                  label: Text(t('Print a test page')),
                 ),
                 TextButton(
                   onPressed: () => printer.choose(null),
-                  child: const Text('Stop using this printer'),
+                  child: Text(t('Stop using this printer')),
                 ),
               ],
               const SizedBox(height: 8),
-              const Text(
-                'Works with 58 mm Bluetooth receipt printers such as the PSF588 and SC588.',
+              Text(
+                t(
+                  'Works with 58 mm Bluetooth receipt printers such as the PSF588 and SC588.',
+                ),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.muted, fontSize: 13),
               ),
@@ -215,7 +222,7 @@ class _Problem extends StatelessWidget {
             Expanded(
               child: OutlinedButton(
                 onPressed: onSettings,
-                child: const Text('Settings'),
+                child: Text(t('Settings')),
               ),
             ),
             const SizedBox(width: 10),
@@ -225,7 +232,7 @@ class _Problem extends StatelessWidget {
                   minimumSize: const Size.fromHeight(52),
                 ),
                 onPressed: onRetry,
-                child: const Text('Look again'),
+                child: Text(t('Look again')),
               ),
             ),
           ],

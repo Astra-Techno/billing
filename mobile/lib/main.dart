@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'core/session.dart';
+import 'core/strings.dart';
 import 'screens/business_picker.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
@@ -28,10 +29,41 @@ class SessionScope extends InheritedNotifier<Session> {
       context.getInheritedWidgetOfExactType<SessionScope>()!.notifier!;
 }
 
-class BillingApp extends StatelessWidget {
+class BillingApp extends StatefulWidget {
   const BillingApp({super.key, required this.session});
 
   final Session session;
+
+  @override
+  State<BillingApp> createState() => _BillingAppState();
+}
+
+class _BillingAppState extends State<BillingApp> {
+  Session get session => widget.session;
+
+  @override
+  void initState() {
+    super.initState();
+    appLanguage.addListener(_relabel);
+  }
+
+  @override
+  void dispose() {
+    appLanguage.removeListener(_relabel);
+    super.dispose();
+  }
+
+  /// Redraws every screen, open dialogs included, in the new language.
+  /// Nothing is rebuilt from scratch, so the open screen, typed text and
+  /// the bill being made all stay as they were.
+  void _relabel() {
+    void rebuild(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(rebuild);
+    }
+
+    if (mounted) (context as Element).visitChildren(rebuild);
+  }
 
   @override
   Widget build(BuildContext context) {

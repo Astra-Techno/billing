@@ -5,6 +5,7 @@ import '../core/api.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../core/strings.dart';
 
 /// Phones and browsers signed in to this account, so a lost or old phone can
 /// be signed out from here.
@@ -47,7 +48,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
       if (!mounted) return;
       setState(() {
         _error = e.status == 404
-            ? 'Your server needs an update to list signed-in devices.'
+            ? t('Your server needs an update to list signed-in devices.')
             : e.message;
         _loading = false;
       });
@@ -59,19 +60,21 @@ class _DevicesScreenState extends State<DevicesScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Sign out $name?'),
-        content: const Text(
-          'It will need the email and password to sign in again. '
-          'Sales already sent stay on the server.',
+        title: Text(t('Sign out {name}?', {'name': name})),
+        content: Text(
+          t(
+            'It will need the email and password to sign in again. '
+            'Sales already sent stay on the server.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(t('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sign out'),
+            child: Text(t('Sign out')),
           ),
         ],
       ),
@@ -84,7 +87,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
       await api.post('task/Auth/endSession', {'id': id});
       if (!mounted) return;
       setState(() => _rows.removeWhere((r) => '${r['id']}' == '$id'));
-      showMessage(context, 'Signed out of $name');
+      showMessage(context, t('Signed out of {name}', {'name': name}));
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message, error: true);
     } finally {
@@ -95,7 +98,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Signed-in devices')),
+      appBar: AppBar(title: Text(t('Signed-in devices'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -105,11 +108,13 @@ class _DevicesScreenState extends State<DevicesScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(4, 4, 4, 12),
                     child: Text(
-                      'Phones and browsers signed in with your account. '
-                      'Sign out any you no longer use.',
+                      t(
+                        'Phones and browsers signed in with your account. '
+                        'Sign out any you no longer use.',
+                      ),
                       style: TextStyle(color: AppColors.muted),
                     ),
                   ),
@@ -130,7 +135,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
     final id = int.tryParse('${row['id']}');
     return ListTile(
       leading: Icon(
-        name == 'Web browser'
+        name == t('Web browser')
             ? Icons.laptop_chromebook_outlined
             : Icons.smartphone_outlined,
         color: AppColors.primary,
@@ -138,7 +143,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
       title: Text(name),
       subtitle: Text(
         current
-            ? 'This phone'
+            ? t('This phone')
             : lastUsed(row['last_used_at'] ?? row['created_at']),
       ),
       trailing: current
@@ -148,8 +153,8 @@ class _DevicesScreenState extends State<DevicesScreen> {
                 color: AppColors.successSoft,
                 borderRadius: BorderRadius.circular(99),
               ),
-              child: const Text(
-                'In use',
+              child: Text(
+                t('In use'),
                 style: TextStyle(
                   color: AppColors.success,
                   fontSize: 12,
@@ -165,7 +170,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
             )
           : TextButton(
               onPressed: _ending == null ? () => _end(row) : null,
-              child: const Text('Sign out'),
+              child: Text(t('Sign out')),
             ),
     );
   }
@@ -174,21 +179,23 @@ class _DevicesScreenState extends State<DevicesScreen> {
 /// "web" is what the server calls a sign-in that sent no device name.
 String deviceLabel(dynamic name) {
   final n = '${name ?? ''}'.trim();
-  return n.isEmpty || n == 'web' ? 'Web browser' : n;
+  return n.isEmpty || n == 'web' ? t('Web browser') : n;
 }
 
 /// "Used today", "Used yesterday" or "Used 3 Dec". The server sends its own
 /// local time, so only the day is shown.
 String lastUsed(dynamic value, [DateTime? now]) {
   final d = DateTime.tryParse('${value ?? ''}');
-  if (d == null) return 'Not used yet';
+  if (d == null) return t('Not used yet');
   final n = now ?? DateTime.now();
   final today = DateTime(n.year, n.month, n.day);
   final day = DateTime(d.year, d.month, d.day);
   final diff = today.difference(day).inDays;
-  if (diff <= 0) return 'Used today';
-  if (diff == 1) return 'Used yesterday';
+  if (diff <= 0) return t('Used today');
+  if (diff == 1) return t('Used yesterday');
   return d.year == n.year
-      ? 'Used ${DateFormat('d MMM').format(d)}'
-      : 'Used ${DateFormat('d MMM yyyy').format(d)}';
+      ? t('Used {date}', {'date': DateFormat('d MMM', dateLocale).format(d)})
+      : t('Used {date}', {
+          'date': DateFormat('d MMM yyyy', dateLocale).format(d),
+        });
 }

@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../core/barcode.dart';
 import '../theme.dart';
+import '../core/strings.dart';
 
 /// The real scanner: the phone camera, through mobile_scanner (ML Kit).
 class CameraScanner implements ScannerPort {
@@ -88,10 +89,10 @@ class _ScanScreenState extends State<ScanScreen> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text('Scan items'),
+        title: Text(t('Scan items')),
         actions: [
           IconButton(
-            tooltip: 'Torch',
+            tooltip: t('Torch'),
             onPressed: _controller.toggleTorch,
             icon: const Icon(Icons.flashlight_on_outlined),
           ),
@@ -159,8 +160,8 @@ class _ScanScreenState extends State<ScanScreen> {
                       ),
                     )
                   else
-                    const Text(
-                      'Point the camera at an item barcode',
+                    Text(
+                      t('Point the camera at an item barcode'),
                       style: TextStyle(color: Colors.white, fontSize: 16),
                     ),
                   const SizedBox(height: 12),
@@ -168,8 +169,12 @@ class _ScanScreenState extends State<ScanScreen> {
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(
                       _added == 0
-                          ? 'Done'
-                          : 'Done · $_added ${_added == 1 ? 'item' : 'items'} added',
+                          ? t('Done')
+                          : plural(
+                              _added,
+                              'Done · {n} item added',
+                              'Done · {n} items added',
+                            ),
                     ),
                   ),
                 ],
@@ -195,8 +200,12 @@ class _CameraError extends StatelessWidget {
         padding: const EdgeInsets.all(32),
         child: Text(
           denied
-              ? 'AI Billing needs the camera to scan barcodes. Allow Camera for AI Billing in your phone settings, then try again.'
-              : 'The camera could not start. Close other camera apps and try again.',
+              ? t(
+                  'AI Billing needs the camera to scan barcodes. Allow Camera for AI Billing in your phone settings, then try again.',
+                )
+              : t(
+                  'The camera could not start. Close other camera apps and try again.',
+                ),
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white, fontSize: 16),
         ),

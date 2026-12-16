@@ -4,6 +4,7 @@ import '../core/api.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../core/strings.dart';
 
 class BusinessPicker extends StatefulWidget {
   const BusinessPicker({super.key, this.inSheet = false});
@@ -36,18 +37,17 @@ class _BusinessPickerState extends State<BusinessPicker> {
     final session = SessionScope.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Choose your shop'),
+        title: Text(t('Choose your shop')),
         actions: [
           if (!widget.inSheet)
-            TextButton(
-              onPressed: session.signOut,
-              child: const Text('Sign out'),
-            ),
+            TextButton(onPressed: session.signOut, child: Text(t('Sign out'))),
         ],
       ),
       body: session.businesses.isEmpty
-          ? const EmptyNote(
-              'This account has no shop yet. Create one on the web app first.',
+          ? EmptyNote(
+              t(
+                'This account has no shop yet. Create one on the web app first.',
+              ),
               icon: Icons.storefront_outlined,
             )
           : ListView.separated(

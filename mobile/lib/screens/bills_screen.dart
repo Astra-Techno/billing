@@ -8,17 +8,18 @@ import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'bill_detail_screen.dart';
+import '../core/strings.dart';
 
 /// Status values the server stores, with the words the shop owner sees.
 /// 'unpaid' (sent, part paid and overdue together) needs a server with
 /// `filter.unpaid`; an older one gets 'sent' in its place.
 List<(String, String)> billFilters({required bool allUnpaid}) => [
-  ('all', 'All'),
-  allUnpaid ? ('unpaid', 'Unpaid') : ('sent', 'Unpaid'),
-  ('partial', 'Part paid'),
-  ('overdue', 'Overdue'),
-  ('paid', 'Paid'),
-  ('draft', 'Draft'),
+  ('all', t('All')),
+  allUnpaid ? ('unpaid', t('Unpaid')) : ('sent', t('Unpaid')),
+  ('partial', t('Part paid')),
+  ('overdue', t('Overdue')),
+  ('paid', t('Paid')),
+  ('draft', t('Draft')),
 ];
 
 class BillsScreen extends StatefulWidget {
@@ -131,7 +132,7 @@ class _BillsScreenState extends State<BillsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bills')),
+      appBar: AppBar(title: Text(t('Bills'))),
       body: Column(
         children: [
           Padding(
@@ -140,8 +141,8 @@ class _BillsScreenState extends State<BillsScreen> {
               controller: _search,
               onChanged: _onSearch,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: 'Search bill number, customer or phone',
+              decoration: InputDecoration(
+                hintText: t('Search bill number, customer or phone'),
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             ),
@@ -183,7 +184,7 @@ class _BillsScreenState extends State<BillsScreen> {
               child: _error != null && _rows.isEmpty
                   ? ListView(children: [ErrorRetry(_error!, onRetry: _reload)])
                   : _rows.isEmpty && !_loading
-                  ? ListView(children: const [EmptyNote('No bills here.')])
+                  ? ListView(children: [EmptyNote(t('No bills here.'))])
                   : ListView.builder(
                       controller: _scroll,
                       padding: const EdgeInsets.only(bottom: 24),

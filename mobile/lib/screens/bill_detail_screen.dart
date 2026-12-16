@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'payment_sheet.dart';
 import 'printer_screen.dart';
+import '../core/strings.dart';
 
 class BillDetailScreen extends StatefulWidget {
   const BillDetailScreen({super.key, required this.id});
@@ -68,7 +69,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
           .task('Invoice', 'markSent', {'id': widget.id});
       notifyBillsChanged();
       await _load();
-      if (mounted) showMessage(context, 'Bill marked as sent');
+      if (mounted) showMessage(context, t('Bill marked as sent'));
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message, error: true);
     } finally {
@@ -87,7 +88,10 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
     try {
       await session.printer.printInvoice(session.api, widget.id);
       if (mounted) {
-        showMessage(context, 'Sent to ${session.printer.printer!.name}');
+        showMessage(
+          context,
+          t('Sent to {printer}', {'printer': session.printer.printer!.name}),
+        );
       }
     } on PrinterException catch (e) {
       if (mounted) showMessage(context, e.message, error: true);
@@ -108,7 +112,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
       if (mounted) {
         showMessage(
           context,
-          'Could not open sharing on this phone.',
+          t('Could not open sharing on this phone.'),
           error: true,
         );
       }
@@ -121,7 +125,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
     final saved = await showRecordPayment(context, _bill!);
     if (saved == true) {
       await _load();
-      if (mounted) showMessage(context, 'Payment saved');
+      if (mounted) showMessage(context, t('Payment saved'));
     }
   }
 
@@ -131,7 +135,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          bill == null ? 'Bill' : '${bill['number'] ?? 'Draft bill'}',
+          bill == null ? t('Bill') : '${bill['number'] ?? t('Draft bill')}',
         ),
       ),
       body: bill == null
@@ -157,10 +161,10 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
-                Avatar('${bill['client_name'] ?? 'Walk-in'}', size: 56),
+                Avatar('${bill['client_name'] ?? t('Walk-in')}', size: 56),
                 const SizedBox(height: 10),
                 Text(
-                  '${bill['client_name'] ?? 'Walk-in Customer'}',
+                  '${bill['client_name'] ?? t('Walk-in Customer')}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 18,
@@ -185,9 +189,9 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                 const SizedBox(height: 10),
                 Text(
                   [
-                    'Issued ${shortDate(bill['issue_date'])}',
+                    t('Issued {date}', {'date': shortDate(bill['issue_date'])}),
                     if (due > 0 && status != 'draft')
-                      'due ${shortDate(bill['due_date'])}',
+                      t('due {date}', {'date': shortDate(bill['due_date'])}),
                   ].join(' · '),
                   style: const TextStyle(color: AppColors.muted),
                 ),
@@ -196,7 +200,10 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                     toNum(bill['amount_paid']) > 0) ...[
                   const SizedBox(height: 6),
                   Text(
-                    '${inr(bill['amount_paid'])} paid, ${inr(due)} still due',
+                    t('{paid} paid, {due} still due', {
+                      'paid': inr(bill['amount_paid']),
+                      'due': inr(due),
+                    }),
                     style: const TextStyle(
                       color: AppColors.warn,
                       fontWeight: FontWeight.w600,
@@ -207,19 +214,19 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
             ),
           ),
         ),
-        const SectionTitle('Items'),
+        SectionTitle(t('Items')),
         Card(
           child: Column(
             children: [
               for (final it in _items)
                 ListTile(
                   title: Text(
-                    '${it['description'] ?? it['product_name'] ?? 'Item'}',
+                    '${it['description'] ?? it['product_name'] ?? t('Item')}',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     '${_qty(it['quantity'])} ${it['unit'] ?? ''} × ${inr(it['unit_price'])}'
-                    '${toNum(it['gst_rate']) > 0 ? ' · GST ${_qty(it['gst_rate'])}%' : ''}',
+                    '${toNum(it['gst_rate']) > 0 ? ' · ${t('GST')} ${_qty(it['gst_rate'])}%' : ''}',
                     style: const TextStyle(color: AppColors.muted),
                   ),
                   trailing: Text(
@@ -232,13 +239,13 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    _row('Subtotal', inr(bill['subtotal'])),
-                    if (discount > 0) _row('Discount', '− ${inr(discount)}'),
-                    if (tax > 0) _row('GST', inr(tax)),
+                    _row(t('Subtotal'), inr(bill['subtotal'])),
+                    if (discount > 0) _row(t('Discount'), '− ${inr(discount)}'),
+                    if (tax > 0) _row(t('GST'), inr(tax)),
                     if (roundOff.abs() >= 0.01)
-                      _row('Round off', inr(roundOff)),
+                      _row(t('Round off'), inr(roundOff)),
                     const SizedBox(height: 6),
-                    _row('Total', inr(bill['total']), bold: true),
+                    _row(t('Total'), inr(bill['total']), bold: true),
                   ],
                 ),
               ),
@@ -246,7 +253,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
           ),
         ),
         if (_payments.isNotEmpty) ...[
-          const SectionTitle('Payments'),
+          SectionTitle(t('Payments')),
           Card(
             child: Column(
               children: [
@@ -295,7 +302,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
             if (status == 'draft' || canPay) ...[
               // A main action needs the room, so Share and Print become icons.
               IconButton.outlined(
-                tooltip: 'Share',
+                tooltip: t('Share'),
                 style: IconButton.styleFrom(
                   fixedSize: const Size(52, 52),
                   side: const BorderSide(color: AppColors.line),
@@ -305,7 +312,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
               ),
               const SizedBox(width: 8),
               IconButton.outlined(
-                tooltip: 'Print',
+                tooltip: t('Print'),
                 style: IconButton.styleFrom(
                   fixedSize: const Size(52, 52),
                   side: const BorderSide(color: AppColors.line),
@@ -322,7 +329,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                       ? _markSent
                       : _pay,
                   child: Text(
-                    status == 'draft' ? 'Mark sent' : 'Record payment',
+                    status == 'draft' ? t('Mark sent') : t('Record payment'),
                   ),
                 ),
               ),
@@ -331,7 +338,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _acting ? null : _share,
                   icon: const Icon(Icons.share_rounded),
-                  label: const Text('Share'),
+                  label: Text(t('Share')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -339,7 +346,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _acting ? null : _print,
                   icon: const Icon(Icons.print_outlined),
-                  label: const Text('Print'),
+                  label: Text(t('Print')),
                 ),
               ),
             ],
