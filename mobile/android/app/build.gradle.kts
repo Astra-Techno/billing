@@ -26,8 +26,8 @@ android {
     }
 
     defaultConfig {
-        // The app's permanent Play Store ID. It can't change after the first
-        // upload, so settle it before then (see store/RELEASE.md).
+        // The app's permanent Play Store ID, kept as is by the owner. It can't
+        // change after the first upload.
         applicationId = "`in`.astratechno.ai_billing"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.

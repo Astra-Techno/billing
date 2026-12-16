@@ -8,10 +8,9 @@ decisions or sign-offs only the business can make.
 
 - **Play Console account: decided, a personal account** in the owner's own
   name (not an organisation account). Section 6 says what that means.
-- **Package name.** The build uses `in.astratechno.ai_billing`
+- **Package name: decided, keep `in.astratechno.ai_billing`**
   (`android/app/build.gradle.kts`, `applicationId`). Play never lets it change
-  after the first upload, so change it now if it should be different. The
-  Kotlin `namespace` and the `MainActivity.kt` folder can stay as they are.
+  after the first upload.
 - **App name.** "AI Billing" on the phone (`AndroidManifest.xml`,
   `android:label`) and in the listing drafts. Play allows 30 characters.
 - **Developer name** shown on Play (see section 6) and the name and contact
