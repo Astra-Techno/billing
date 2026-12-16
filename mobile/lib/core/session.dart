@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'barcode.dart';
+import 'device.dart';
 import 'local_store.dart';
 import 'offline.dart';
 import 'printer.dart';
@@ -126,6 +127,7 @@ class Session extends ChangeNotifier {
     final body = await api.post('login', {
       'email': email.trim(),
       'password': password,
+      'device_name': await phoneName(),
     });
     final data = body['data'];
     if (data is! Map<String, dynamic> || data['token'] == null) {

@@ -64,7 +64,7 @@ class Auth extends Task
             $businessId = (int)$input['business_id'];
         }
 
-        $token = AuthCore::createToken((int)$row->id, 'web', $businessId);
+        $token = AuthCore::createToken((int)$row->id, AuthCore::deviceName($input['device_name'] ?? null), $businessId);
 
         return $this->success([
             'token'       => $token,
@@ -169,9 +169,10 @@ class Auth extends Task
 
         if (!$member) $this->fail('Access denied to this business.', 403);
 
-        // Create new scoped token, revoke old
+        // Create new scoped token, revoke old (keeping the device's name)
+        $deviceName = AuthCore::currentTokenName();
         AuthCore::deleteCurrentToken();
-        $token = AuthCore::createToken($userId, 'web', $businessId);
+        $token = AuthCore::createToken($userId, $deviceName, $businessId);
 
         return $this->success([
             'token'         => $token,
@@ -234,6 +235,42 @@ class Auth extends Task
     }
 
     // ── Logout (delete current token) ─────────────────────────────────────────
+
+    // ── Signed-in devices ─────────────────────────────────────────────────────
+
+    /** This user's live sign-ins, the one making the request first. */
+    public function sessions(array $input): array
+    {
+        $current = \App\Core\RequestHolder::bearerToken();
+        $rows = DB::select(
+            "SELECT id, name, last_used_at, created_at, expires_at, (token = ?) AS current
+               FROM personal_access_tokens
+              WHERE tokenable_type = ? AND tokenable_id = ?
+                AND (expires_at IS NULL OR expires_at > NOW())
+              ORDER BY current DESC, COALESCE(last_used_at, created_at) DESC
+              LIMIT 100",
+            [$current ? hash('sha256', $current) : '', 'App\\Tables\\User', $this->userId()]
+        );
+        foreach ($rows as $row) {
+            $row->id      = (int)$row->id;
+            $row->current = (bool)$row->current;
+        }
+        return $this->success($rows);
+    }
+
+    /** Sign out one of this user's other devices. Use logout for this one. */
+    public function endSession(array $input): array
+    {
+        $this->validate(['id' => 'required|integer']);
+        $current = \App\Core\RequestHolder::bearerToken();
+        $removed = DB::affectingStatement(
+            "DELETE FROM personal_access_tokens
+              WHERE id = ? AND tokenable_type = ? AND tokenable_id = ? AND token <> ?",
+            [(int)$input['id'], 'App\\Tables\\User', $this->userId(), $current ? hash('sha256', $current) : '']
+        );
+        if ($removed < 1) $this->fail('That sign-in was not found. It may have already ended.', 404);
+        return $this->success(null, 'Signed out of that device.');
+    }
 
     public function logout(array $input): array
     {

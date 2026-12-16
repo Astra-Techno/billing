@@ -5,6 +5,7 @@ import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'business_picker.dart';
+import 'devices_screen.dart';
 import 'printer_screen.dart';
 import 'waiting_bills_screen.dart';
 
@@ -141,6 +142,18 @@ class MoreScreen extends StatelessWidget {
                       ),
                     );
                   },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.devices_outlined,
+                    color: AppColors.primary,
+                  ),
+                  title: const Text('Signed-in devices'),
+                  subtitle: const Text('Sign out an old or lost phone'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DevicesScreen()),
+                  ),
                 ),
               ],
             ),

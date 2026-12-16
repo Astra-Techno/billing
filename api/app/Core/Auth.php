@@ -109,6 +109,28 @@ class Auth
         return $plain;
     }
 
+    /**
+     * A readable name for a sign-in, such as "Samsung SM-A155F" from the
+     * phone app. Anything missing or unusable becomes "web".
+     */
+    public static function deviceName(mixed $raw): string
+    {
+        if (!is_string($raw)) return 'web';
+        $name = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $raw) ?? '';
+        $name = trim(preg_replace('/\s+/u', ' ', $name) ?? '');
+        if ($name === '') return 'web';
+        return mb_substr($name, 0, 60);
+    }
+
+    /** Name of the sign-in that made this request, or "web". */
+    public static function currentTokenName(): string
+    {
+        $token = RequestHolder::bearerToken();
+        if (!$token) return 'web';
+        $row = DB::selectOne('SELECT name FROM personal_access_tokens WHERE token = ? LIMIT 1', [hash('sha256', $token)]);
+        return $row && $row->name !== '' ? (string)$row->name : 'web';
+    }
+
     public static function updateTokenLastUsed(string $plainToken, ?string $lastUsedAt = null): void
     {
         if ($lastUsedAt) {

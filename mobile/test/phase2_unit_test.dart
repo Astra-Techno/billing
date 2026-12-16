@@ -7,6 +7,7 @@ import 'package:ai_billing/core/format.dart';
 import 'package:ai_billing/core/local_store.dart';
 import 'package:ai_billing/core/offline.dart';
 import 'package:ai_billing/core/printer.dart';
+import 'package:ai_billing/screens/devices_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -245,5 +246,17 @@ void main() {
     final now = DateTime(2026, 12, 16, 18);
     expect(savedWhen(DateTime(2026, 12, 16, 16, 10), now), 'at 4:10 PM');
     expect(savedWhen(DateTime(2026, 12, 15, 9, 5), now), 'on 15 Dec, 9:05 AM');
+  });
+
+  test('device labels and last used days', () {
+    final now = DateTime(2026, 12, 16, 15);
+    expect(deviceLabel('web'), 'Web browser');
+    expect(deviceLabel(null), 'Web browser');
+    expect(deviceLabel('Redmi Note 13'), 'Redmi Note 13');
+    expect(lastUsed('2026-12-16 09:00:00', now), 'Used today');
+    expect(lastUsed('2026-12-15 23:59:00', now), 'Used yesterday');
+    expect(lastUsed('2026-11-20 18:30:00', now), 'Used 20 Nov');
+    expect(lastUsed('2025-11-20 18:30:00', now), 'Used 20 Nov 2025');
+    expect(lastUsed(null, now), 'Not used yet');
   });
 }
