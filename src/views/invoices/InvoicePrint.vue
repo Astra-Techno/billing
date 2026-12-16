@@ -325,35 +325,35 @@ onMounted(async () => {
         <img v-if="business?.logo" :src="business.logo" :style="{ width: logoSz, height: logoSz, objectFit: 'contain', borderRadius: '8px', border: '1px solid #f3f4f6', flexShrink: 0 }" alt="logo" />
         <div>
           <p class="text-base font-bold text-gray-900">{{ business?.name || invoice.business_name }}</p>
-          <p v-if="business?.address_line1" class="text-xs text-gray-500">{{ business.address_line1 }}<span v-if="business.address_line2">, {{ business.address_line2 }}</span></p>
-          <p v-if="business?.city" class="text-xs text-gray-500">{{ [business?.city, business?.state_name, business?.pincode].filter(Boolean).join(', ') }}</p>
-          <p v-if="business?.mobile || business?.email" class="text-xs text-gray-500">{{ [business?.mobile, business?.email].filter(Boolean).join(' · ') }}</p>
-          <p v-if="sellerGstin" class="text-xs text-gray-500 font-mono">GSTIN: {{ sellerGstin }}</p>
+          <p v-if="business?.address_line1" class="text-xs text-gray-600">{{ business.address_line1 }}<span v-if="business.address_line2">, {{ business.address_line2 }}</span></p>
+          <p v-if="business?.city" class="text-xs text-gray-600">{{ [business?.city, business?.state_name, business?.pincode].filter(Boolean).join(', ') }}</p>
+          <p v-if="business?.mobile || business?.email" class="text-xs text-gray-600">{{ [business?.mobile, business?.email].filter(Boolean).join(' · ') }}</p>
+          <p v-if="sellerGstin" class="text-xs text-gray-600 font-mono">GSTIN: {{ sellerGstin }}</p>
         </div>
       </div>
 
       <!-- Custom Header Text -->
       <div v-if="ts.custom_header" class="mb-3 text-center">
-        <p class="text-xs text-gray-500 italic">{{ ts.custom_header }}</p>
+        <p class="text-xs text-gray-600 italic">{{ ts.custom_header }}</p>
       </div>
 
       <!-- Bill To + Invoice Details -->
       <div class="grid grid-cols-2 gap-4 mb-4 pb-3 border-b border-gray-200">
         <div>
-          <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">{{ lbl('label_bill_to', 'Bill To') }}</p>
+          <p class="text-[11px] font-bold text-gray-700 uppercase tracking-widest mb-1">{{ lbl('label_bill_to', 'Bill To') }}</p>
           <p class="font-bold text-gray-900 text-sm">{{ invoice.client_name || 'Walk-in Customer' }}</p>
           <p v-if="invoice.client_company" class="text-xs text-gray-600">{{ invoice.client_company }}</p>
-          <p v-if="invoice.client_gstin" class="text-xs text-gray-500 font-mono">GSTIN: {{ invoice.client_gstin }}</p>
-          <p v-for="(line, li) in clientAddressLines" :key="li" class="text-xs text-gray-500">{{ line }}</p>
-          <p v-if="invoice.client_mobile" class="text-xs text-gray-500">Mob: {{ invoice.client_mobile }}</p>
+          <p v-if="invoice.client_gstin" class="text-xs text-gray-600 font-mono">GSTIN: {{ invoice.client_gstin }}</p>
+          <p v-for="(line, li) in clientAddressLines" :key="li" class="text-xs text-gray-600">{{ line }}</p>
+          <p v-if="invoice.client_mobile" class="text-xs text-gray-600">Mob: {{ invoice.client_mobile }}</p>
         </div>
         <div>
-          <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">{{ isDC ? 'Challan Details' : lbl('label_invoice_details', 'Invoice Details') }}</p>
+          <p class="text-[11px] font-bold text-gray-700 uppercase tracking-widest mb-1">{{ isDC ? 'Challan Details' : lbl('label_invoice_details', 'Invoice Details') }}</p>
           <table class="text-xs w-full">
-            <tr><td class="text-gray-400 pb-1 pr-3">{{ isDC ? 'Ref Invoice' : 'Invoice No' }}</td><td class="font-semibold text-gray-800">{{ invoice.number || 'DRAFT' }}</td></tr>
-            <tr><td class="text-gray-400 pb-1 pr-3">{{ isDC ? 'Challan Date' : 'Invoice Date' }}</td><td class="font-medium text-gray-700">{{ fmtDateShort(invoice.issue_date) }}</td></tr>
-            <tr v-if="!isDC"><td class="text-gray-400 pb-1 pr-3">Due Date</td><td class="font-medium text-gray-700">{{ fmtDateShort(invoice.due_date) }}</td></tr>
-            <tr><td class="text-gray-400 pr-3">Place of Supply</td><td class="font-medium text-gray-700">{{ invoice.place_of_supply_name || invoice.supply_type }}</td></tr>
+            <tr><td class="text-gray-700 pb-1 pr-3">{{ isDC ? 'Ref Invoice' : 'Invoice No' }}</td><td class="font-semibold text-gray-800">{{ invoice.number || 'DRAFT' }}</td></tr>
+            <tr><td class="text-gray-700 pb-1 pr-3">{{ isDC ? 'Challan Date' : 'Invoice Date' }}</td><td class="font-medium text-gray-700">{{ fmtDateShort(invoice.issue_date) }}</td></tr>
+            <tr v-if="!isDC"><td class="text-gray-700 pb-1 pr-3">Due Date</td><td class="font-medium text-gray-700">{{ fmtDateShort(invoice.due_date) }}</td></tr>
+            <tr><td class="text-gray-700 pr-3">Place of Supply</td><td class="font-medium text-gray-700">{{ invoice.place_of_supply_name || invoice.supply_type }}</td></tr>
           </table>
         </div>
       </div>
@@ -375,9 +375,9 @@ onMounted(async () => {
         </thead>
         <tbody>
           <tr v-for="(it, idx) in items" :key="it.id" class="border-b border-gray-100">
-            <td v-if="pcol.serial" class="px-1.5 py-1 text-gray-400">{{ idx + 1 }}</td>
+            <td v-if="pcol.serial" class="px-1.5 py-1 text-gray-700">{{ idx + 1 }}</td>
             <td class="px-1.5 py-1 font-medium text-gray-800">{{ it.description }}</td>
-            <td v-if="pcol.hsn" class="px-1.5 py-1 text-center font-mono text-gray-500">{{ it.hsn_sac || '—' }}</td>
+            <td v-if="pcol.hsn" class="px-1.5 py-1 text-center font-mono text-gray-600">{{ it.hsn_sac || '—' }}</td>
             <td v-if="pcol.qty" class="px-1.5 py-1 text-right text-gray-700">{{ fmtQty(it.quantity) }}</td>
             <td v-if="pcol.unit" class="px-1.5 py-1 text-center text-gray-700">{{ it.unit || 'Nos' }}</td>
             <td v-if="pcol.rate && !isDC" class="px-1.5 py-1 text-right text-gray-700">{{ inr(it.unit_price) }}</td>
@@ -400,7 +400,7 @@ onMounted(async () => {
       <!-- Totals -->
       <div v-if="!isDC" class="flex gap-6 mb-4 pb-4 border-b border-gray-200">
         <div v-if="ts.show_words" class="flex-1">
-          <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">{{ lbl('label_amount_words', 'Amount in Words') }}</p>
+          <p class="text-[11px] font-bold text-gray-700 uppercase tracking-widest mb-1">{{ lbl('label_amount_words', 'Amount in Words') }}</p>
           <p class="text-sm font-medium text-gray-700 italic">{{ amountInWords(invoice.total) }}</p>
         </div>
         <div v-else class="flex-1"></div>
@@ -429,11 +429,11 @@ onMounted(async () => {
               <th rowspan="2" style="padding: 4px 8px; border: 1px solid #d1d5db; text-align: right; font-weight: 600;">Total Tax</th>
             </tr>
             <tr :style="{ background: pcLighter }">
-              <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: center; font-size: 10px;">Rate</th>
-              <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: right; font-size: 10px;">Amount</th>
+              <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: center; font-size: 11px;">Rate</th>
+              <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: right; font-size: 11px;">Amount</th>
               <template v-if="invoice.supply_type !== 'inter'">
-                <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: center; font-size: 10px;">Rate</th>
-                <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: right; font-size: 10px;">Amount</th>
+                <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: center; font-size: 11px;">Rate</th>
+                <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: right; font-size: 11px;">Amount</th>
               </template>
             </tr>
           </thead>
@@ -441,11 +441,11 @@ onMounted(async () => {
             <tr v-for="row in hsnSummary" :key="row.hsn + '_' + row.rate">
               <td style="padding: 3px 8px; border: 1px solid #e5e7eb; font-family: monospace;">{{ row.hsn }}</td>
               <td style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.taxable) }}</td>
-              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 10px;">{{ row.rate / 2 }}%</td>
+              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 11px;">{{ row.rate / 2 }}%</td>
               <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.cgst) }}</td>
-              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 10px;">{{ row.rate / 2 }}%</td>
+              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 11px;">{{ row.rate / 2 }}%</td>
               <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.sgst) }}</td>
-              <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 10px;">{{ row.rate }}%</td>
+              <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 11px;">{{ row.rate }}%</td>
               <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.igst) }}</td>
               <td style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right; font-weight: 600;">{{ inr(row.cgst + row.sgst + row.igst) }}</td>
             </tr>
@@ -465,33 +465,33 @@ onMounted(async () => {
 
       <!-- Custom Footer -->
       <div v-if="ts.custom_footer" class="mb-4 text-center">
-        <p class="text-xs text-gray-500 italic">{{ ts.custom_footer }}</p>
+        <p class="text-xs text-gray-600 italic">{{ ts.custom_footer }}</p>
       </div>
 
       <!-- Bank + Notes -->
       <div class="grid grid-cols-2 gap-6 mb-6">
         <div v-if="ts.show_bank && !isDC && (business?.bank_name || business?.upi_id)">
-          <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">{{ lbl('label_payment_details', 'Payment Details') }}</p>
+          <p class="text-[11px] font-bold text-gray-700 uppercase tracking-widest mb-1">{{ lbl('label_payment_details', 'Payment Details') }}</p>
           <div class="flex gap-4 items-start">
             <div class="space-y-0.5 text-xs flex-1">
-              <div v-if="business.bank_name" class="flex gap-2"><span class="text-gray-400 w-16 shrink-0">Bank</span><span>{{ business.bank_name }}</span></div>
-              <div v-if="business.bank_account_no" class="flex gap-2"><span class="text-gray-400 w-16 shrink-0">A/C No</span><span class="font-mono">{{ business.bank_account_no }}</span></div>
-              <div v-if="business.bank_ifsc" class="flex gap-2"><span class="text-gray-400 w-16 shrink-0">IFSC</span><span class="font-mono">{{ business.bank_ifsc }}</span></div>
-              <div v-if="business.upi_id" class="flex gap-2"><span class="text-gray-400 w-16 shrink-0">UPI ID</span><span class="font-mono">{{ business.upi_id }}</span></div>
+              <div v-if="business.bank_name" class="flex gap-2"><span class="text-gray-700 w-16 shrink-0">Bank</span><span>{{ business.bank_name }}</span></div>
+              <div v-if="business.bank_account_no" class="flex gap-2"><span class="text-gray-700 w-16 shrink-0">A/C No</span><span class="font-mono">{{ business.bank_account_no }}</span></div>
+              <div v-if="business.bank_ifsc" class="flex gap-2"><span class="text-gray-700 w-16 shrink-0">IFSC</span><span class="font-mono">{{ business.bank_ifsc }}</span></div>
+              <div v-if="business.upi_id" class="flex gap-2"><span class="text-gray-700 w-16 shrink-0">UPI ID</span><span class="font-mono">{{ business.upi_id }}</span></div>
             </div>
             <div v-if="ts.show_qr && qrDataUrl && invoice?.amount_due > 0" class="shrink-0 text-center">
               <img :src="qrDataUrl" class="w-20 h-20 border border-gray-200 rounded" alt="UPI QR" />
-              <p class="text-[9px] text-gray-400 mt-0.5">Scan to Pay</p>
+              <p class="text-[11px] text-gray-700 mt-0.5">Scan to Pay</p>
             </div>
           </div>
         </div>
         <div>
           <div v-if="ts.show_notes && (invoice.notes || business?.invoice_notes)" class="mb-2">
-            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">{{ lbl('label_notes', 'Notes') }}</p>
+            <p class="text-[11px] font-bold text-gray-700 uppercase tracking-widest mb-0.5">{{ lbl('label_notes', 'Notes') }}</p>
             <p class="text-xs text-gray-600">{{ invoice.notes || business?.invoice_notes }}</p>
           </div>
           <div v-if="ts.show_terms && (invoice.terms || business?.invoice_terms)">
-            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">{{ lbl('label_terms', 'Terms') }}</p>
+            <p class="text-[11px] font-bold text-gray-700 uppercase tracking-widest mb-0.5">{{ lbl('label_terms', 'Terms') }}</p>
             <p class="text-xs text-gray-600">{{ invoice.terms || business?.invoice_terms }}</p>
           </div>
         </div>
@@ -499,8 +499,8 @@ onMounted(async () => {
 
       <!-- Signature -->
       <div v-if="ts.show_signature" class="grid grid-cols-2 gap-8 mt-8">
-        <div class="text-center"><div class="border-t border-gray-400 pt-2 mt-12"><p class="text-xs font-semibold text-gray-500">{{ lbl('label_customer_sig', 'Customer Signature') }}</p></div></div>
-        <div class="text-center"><div class="border-t border-gray-400 pt-2 mt-12"><p class="text-xs font-semibold text-gray-500">{{ lbl('label_auth_sig', 'Authorised Signatory') }}</p></div></div>
+        <div class="text-center"><div class="border-t border-gray-400 pt-2 mt-12"><p class="text-xs font-semibold text-gray-600">{{ lbl('label_customer_sig', 'Customer Signature') }}</p></div></div>
+        <div class="text-center"><div class="border-t border-gray-400 pt-2 mt-12"><p class="text-xs font-semibold text-gray-600">{{ lbl('label_auth_sig', 'Authorised Signatory') }}</p></div></div>
       </div>
     </div>
 
@@ -528,18 +528,18 @@ onMounted(async () => {
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 20px 0; padding-bottom: 16px; border-bottom: 2px solid #eef2f7;">
         <div>
           <p style="font-size: 15px; font-weight: 700; color: #111827;">{{ business?.name || invoice.business_name }}</p>
-          <p v-if="business?.address_line1" style="font-size: 11px; color: #6b7280; margin-top: 2px;">{{ business.address_line1 }}<span v-if="business.address_line2">, {{ business.address_line2 }}</span></p>
-          <p v-if="business?.city" style="font-size: 11px; color: #6b7280;">{{ [business?.city, business?.state_name, business?.pincode].filter(Boolean).join(', ') }}</p>
-          <p v-if="business?.mobile || business?.email" style="font-size: 11px; color: #6b7280;">{{ [business?.mobile, business?.email].filter(Boolean).join(' · ') }}</p>
-          <p v-if="sellerGstin" style="font-size: 11px; color: #6b7280; font-family: monospace;">GSTIN: {{ sellerGstin }}</p>
+          <p v-if="business?.address_line1" style="font-size: 11px; color: #4b5563; margin-top: 2px;">{{ business.address_line1 }}<span v-if="business.address_line2">, {{ business.address_line2 }}</span></p>
+          <p v-if="business?.city" style="font-size: 11px; color: #4b5563;">{{ [business?.city, business?.state_name, business?.pincode].filter(Boolean).join(', ') }}</p>
+          <p v-if="business?.mobile || business?.email" style="font-size: 11px; color: #4b5563;">{{ [business?.mobile, business?.email].filter(Boolean).join(' · ') }}</p>
+          <p v-if="sellerGstin" style="font-size: 11px; color: #4b5563; font-family: monospace;">GSTIN: {{ sellerGstin }}</p>
         </div>
         <div :style="{ background: pcLighter, borderRadius: '10px', padding: '12px 16px' }">
           <p :style="{ fontSize: '10px', fontWeight: 700, color: pc, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '6px' }">{{ lbl('label_bill_to', 'Bill To') }}</p>
           <p style="font-size: 14px; font-weight: 700; color: #111827;">{{ invoice.client_name || 'Walk-in Customer' }}</p>
-          <p v-if="invoice.client_company" style="font-size: 11px; color: #6b7280;">{{ invoice.client_company }}</p>
-          <p v-if="invoice.client_gstin" style="font-size: 11px; color: #6b7280; font-family: monospace;">GSTIN: {{ invoice.client_gstin }}</p>
-          <p v-for="(line, li) in clientAddressLines" :key="li" style="font-size: 11px; color: #6b7280;">{{ line }}</p>
-          <p v-if="invoice.client_mobile" style="font-size: 11px; color: #6b7280;">{{ invoice.client_mobile }}</p>
+          <p v-if="invoice.client_company" style="font-size: 11px; color: #4b5563;">{{ invoice.client_company }}</p>
+          <p v-if="invoice.client_gstin" style="font-size: 11px; color: #4b5563; font-family: monospace;">GSTIN: {{ invoice.client_gstin }}</p>
+          <p v-for="(line, li) in clientAddressLines" :key="li" style="font-size: 11px; color: #4b5563;">{{ line }}</p>
+          <p v-if="invoice.client_mobile" style="font-size: 11px; color: #4b5563;">{{ invoice.client_mobile }}</p>
         </div>
       </div>
 
@@ -575,9 +575,9 @@ onMounted(async () => {
         </thead>
         <tbody>
           <tr v-for="(it, idx) in items" :key="it.id" :style="{ background: idx % 2 === 0 ? pcLighter : 'white' }">
-            <td v-if="pcol.serial" style="padding: 4px 6px; color: #9ca3af;">{{ idx + 1 }}</td>
+            <td v-if="pcol.serial" style="padding: 4px 6px; color: #374151;">{{ idx + 1 }}</td>
             <td style="padding: 4px 6px; font-weight: 600; color: #1f2937;">{{ it.description }}</td>
-            <td v-if="pcol.hsn" style="padding: 4px 6px; text-align: center; font-family: monospace; color: #6b7280;">{{ it.hsn_sac || '—' }}</td>
+            <td v-if="pcol.hsn" style="padding: 4px 6px; text-align: center; font-family: monospace; color: #4b5563;">{{ it.hsn_sac || '—' }}</td>
             <td v-if="pcol.qty" style="padding: 4px 6px; text-align: right; color: #374151;">{{ fmtQty(it.quantity) }}</td>
             <td v-if="pcol.unit" style="padding: 4px 6px; text-align: center; color: #374151;">{{ it.unit || 'Nos' }}</td>
             <td v-if="pcol.rate && !isDC" style="padding: 4px 6px; text-align: right; color: #374151;">{{ inr(it.unit_price) }}</td>
@@ -628,11 +628,11 @@ onMounted(async () => {
               <th rowspan="2" style="padding: 4px 8px; border: 1px solid #d1d5db; text-align: right; font-weight: 600;">Total Tax</th>
             </tr>
             <tr :style="{ background: pcLighter }">
-              <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: center; font-size: 10px;">Rate</th>
-              <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: right; font-size: 10px;">Amount</th>
+              <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: center; font-size: 11px;">Rate</th>
+              <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: right; font-size: 11px;">Amount</th>
               <template v-if="invoice.supply_type !== 'inter'">
-                <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: center; font-size: 10px;">Rate</th>
-                <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: right; font-size: 10px;">Amount</th>
+                <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: center; font-size: 11px;">Rate</th>
+                <th style="padding: 3px 8px; border: 1px solid #d1d5db; text-align: right; font-size: 11px;">Amount</th>
               </template>
             </tr>
           </thead>
@@ -640,11 +640,11 @@ onMounted(async () => {
             <tr v-for="row in hsnSummary" :key="row.hsn + '_' + row.rate">
               <td style="padding: 3px 8px; border: 1px solid #e5e7eb; font-family: monospace;">{{ row.hsn }}</td>
               <td style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.taxable) }}</td>
-              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 10px;">{{ row.rate / 2 }}%</td>
+              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 11px;">{{ row.rate / 2 }}%</td>
               <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.cgst) }}</td>
-              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 10px;">{{ row.rate / 2 }}%</td>
+              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 11px;">{{ row.rate / 2 }}%</td>
               <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.sgst) }}</td>
-              <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 10px;">{{ row.rate }}%</td>
+              <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 11px;">{{ row.rate }}%</td>
               <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.igst) }}</td>
               <td style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right; font-weight: 600;">{{ inr(row.cgst + row.sgst + row.igst) }}</td>
             </tr>
@@ -664,7 +664,7 @@ onMounted(async () => {
 
       <!-- Custom Footer -->
       <div v-if="ts.custom_footer" style="text-align: center; margin-bottom: 12px;">
-        <p style="font-size: 11px; color: #6b7280; font-style: italic;">{{ ts.custom_footer }}</p>
+        <p style="font-size: 11px; color: #4b5563; font-style: italic;">{{ ts.custom_footer }}</p>
       </div>
 
       <!-- Bank + Notes -->
@@ -673,14 +673,14 @@ onMounted(async () => {
           <p :style="{ fontSize: '9px', fontWeight: 700, color: pc, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '4px' }">{{ lbl('label_payment_details', 'Payment Details') }}</p>
           <div style="display: flex; gap: 16px; align-items: flex-start;">
             <div style="flex: 1;">
-              <div v-if="business.bank_name" style="font-size: 11px; color: #4b5563; padding: 2px 0;"><span style="color: #9ca3af; display: inline-block; width: 48px;">Bank</span> {{ business.bank_name }}</div>
-              <div v-if="business.bank_account_no" style="font-size: 11px; color: #4b5563; padding: 2px 0; font-family: monospace;"><span style="color: #9ca3af; display: inline-block; width: 48px; font-family: sans-serif;">A/C</span> {{ business.bank_account_no }}</div>
-              <div v-if="business.bank_ifsc" style="font-size: 11px; color: #4b5563; padding: 2px 0; font-family: monospace;"><span style="color: #9ca3af; display: inline-block; width: 48px; font-family: sans-serif;">IFSC</span> {{ business.bank_ifsc }}</div>
-              <div v-if="business.upi_id" style="font-size: 11px; color: #4b5563; padding: 2px 0; font-family: monospace;"><span style="color: #9ca3af; display: inline-block; width: 48px; font-family: sans-serif;">UPI</span> {{ business.upi_id }}</div>
+              <div v-if="business.bank_name" style="font-size: 11px; color: #4b5563; padding: 2px 0;"><span style="color: #374151; display: inline-block; width: 48px;">Bank</span> {{ business.bank_name }}</div>
+              <div v-if="business.bank_account_no" style="font-size: 11px; color: #4b5563; padding: 2px 0; font-family: monospace;"><span style="color: #374151; display: inline-block; width: 48px; font-family: sans-serif;">A/C</span> {{ business.bank_account_no }}</div>
+              <div v-if="business.bank_ifsc" style="font-size: 11px; color: #4b5563; padding: 2px 0; font-family: monospace;"><span style="color: #374151; display: inline-block; width: 48px; font-family: sans-serif;">IFSC</span> {{ business.bank_ifsc }}</div>
+              <div v-if="business.upi_id" style="font-size: 11px; color: #4b5563; padding: 2px 0; font-family: monospace;"><span style="color: #374151; display: inline-block; width: 48px; font-family: sans-serif;">UPI</span> {{ business.upi_id }}</div>
             </div>
             <div v-if="ts.show_qr && qrDataUrl && invoice?.amount_due > 0" style="text-align: center;">
               <img :src="qrDataUrl" style="width: 72px; height: 72px; border: 1px solid #e5e7eb; border-radius: 6px;" alt="UPI QR" />
-              <p style="font-size: 8px; color: #9ca3af; margin-top: 2px;">Scan to Pay</p>
+              <p style="font-size: 11px; color: #374151; margin-top: 2px;">Scan to Pay</p>
             </div>
           </div>
         </div>
@@ -698,8 +698,8 @@ onMounted(async () => {
 
       <!-- Signature -->
       <div v-if="ts.show_signature" style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 32px;">
-        <div style="text-align: center;"><div style="border-top: 1px solid #9ca3af; padding-top: 8px; margin-top: 48px;"><p style="font-size: 11px; font-weight: 600; color: #6b7280;">{{ lbl('label_customer_sig', 'Customer Signature') }}</p></div></div>
-        <div style="text-align: center;"><div style="border-top: 1px solid #9ca3af; padding-top: 8px; margin-top: 48px;"><p style="font-size: 11px; font-weight: 600; color: #6b7280;">{{ lbl('label_auth_sig', 'Authorised Signatory') }}</p></div></div>
+        <div style="text-align: center;"><div style="border-top: 1px solid #9ca3af; padding-top: 8px; margin-top: 48px;"><p style="font-size: 11px; font-weight: 600; color: #4b5563;">{{ lbl('label_customer_sig', 'Customer Signature') }}</p></div></div>
+        <div style="text-align: center;"><div style="border-top: 1px solid #9ca3af; padding-top: 8px; margin-top: 48px;"><p style="font-size: 11px; font-weight: 600; color: #4b5563;">{{ lbl('label_auth_sig', 'Authorised Signatory') }}</p></div></div>
       </div>
     </div>
 
@@ -714,19 +714,19 @@ onMounted(async () => {
             <img v-if="business?.logo" :src="business.logo" :style="{ width: logoSz, height: logoSz, objectFit: 'contain' }" alt="logo" />
             <p style="font-size: 20px; font-weight: 700; color: #111827; letter-spacing: -0.02em;">{{ business?.name || invoice.business_name }}</p>
           </div>
-          <p v-if="sellerAddress" style="font-size: 11px; color: #9ca3af; margin-top: 4px;">{{ sellerAddress }}</p>
-          <p v-if="business?.mobile || business?.email" style="font-size: 11px; color: #9ca3af;">{{ [business?.mobile, business?.email].filter(Boolean).join(' · ') }}</p>
-          <p v-if="sellerGstin" style="font-size: 11px; color: #9ca3af; font-family: monospace;">GSTIN: {{ sellerGstin }}</p>
+          <p v-if="sellerAddress" style="font-size: 11px; color: #374151; margin-top: 4px;">{{ sellerAddress }}</p>
+          <p v-if="business?.mobile || business?.email" style="font-size: 11px; color: #374151;">{{ [business?.mobile, business?.email].filter(Boolean).join(' · ') }}</p>
+          <p v-if="sellerGstin" style="font-size: 11px; color: #374151; font-family: monospace;">GSTIN: {{ sellerGstin }}</p>
         </div>
         <div style="text-align: right;">
           <p :style="{ fontSize: '28px', fontWeight: 300, color: pc, letterSpacing: '-0.02em', textTransform: 'uppercase' }">{{ invoiceTitle }}</p>
-          <p style="font-size: 12px; color: #9ca3af; margin-top: 4px; font-family: monospace;">{{ invoice.number || 'DRAFT' }}</p>
+          <p style="font-size: 12px; color: #374151; margin-top: 4px; font-family: monospace;">{{ invoice.number || 'DRAFT' }}</p>
         </div>
       </div>
 
       <!-- Custom Header Text -->
       <div v-if="ts.custom_header" style="text-align: center; margin-bottom: 8px;">
-        <p style="font-size: 11px; color: #9ca3af; font-style: italic;">{{ ts.custom_header }}</p>
+        <p style="font-size: 11px; color: #374151; font-style: italic;">{{ ts.custom_header }}</p>
       </div>
 
       <!-- Thin line -->
@@ -735,17 +735,17 @@ onMounted(async () => {
       <!-- Client + Details -->
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 24px;">
         <div>
-          <p style="font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 8px;">{{ lbl('label_bill_to', 'Billed To') }}</p>
+          <p style="font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 8px;">{{ lbl('label_bill_to', 'Billed To') }}</p>
           <p style="font-size: 15px; font-weight: 600; color: #111827;">{{ invoice.client_name || 'Walk-in Customer' }}</p>
-          <p v-if="invoice.client_company" style="font-size: 12px; color: #6b7280; margin-top: 2px;">{{ invoice.client_company }}</p>
-          <p v-if="invoice.client_gstin" style="font-size: 11px; color: #9ca3af; font-family: monospace; margin-top: 4px;">GSTIN: {{ invoice.client_gstin }}</p>
+          <p v-if="invoice.client_company" style="font-size: 12px; color: #4b5563; margin-top: 2px;">{{ invoice.client_company }}</p>
+          <p v-if="invoice.client_gstin" style="font-size: 11px; color: #374151; font-family: monospace; margin-top: 4px;">GSTIN: {{ invoice.client_gstin }}</p>
           <p v-for="(line, li) in clientAddressLines" :key="li" :style="{ fontSize: '11px', color: '#9ca3af', marginTop: li === 0 ? '2px' : '0' }">{{ line }}</p>
-          <p v-if="invoice.client_mobile" style="font-size: 11px; color: #9ca3af; margin-top: 2px;">{{ invoice.client_mobile }}</p>
+          <p v-if="invoice.client_mobile" style="font-size: 11px; color: #374151; margin-top: 2px;">{{ invoice.client_mobile }}</p>
         </div>
         <div style="text-align: right;">
-          <div style="margin-bottom: 8px;"><span style="font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em;">Date</span><br/><span style="font-size: 13px; color: #111827;">{{ fmtDateShort(invoice.issue_date) }}</span></div>
-          <div v-if="!isDC" style="margin-bottom: 8px;"><span style="font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em;">Due</span><br/><span style="font-size: 13px; color: #111827;">{{ fmtDateShort(invoice.due_date) }}</span></div>
-          <div><span style="font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em;">Supply</span><br/><span style="font-size: 13px; color: #111827;">{{ invoice.place_of_supply_name || invoice.supply_type }}</span></div>
+          <div style="margin-bottom: 8px;"><span style="font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em;">Date</span><br/><span style="font-size: 13px; color: #111827;">{{ fmtDateShort(invoice.issue_date) }}</span></div>
+          <div v-if="!isDC" style="margin-bottom: 8px;"><span style="font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em;">Due</span><br/><span style="font-size: 13px; color: #111827;">{{ fmtDateShort(invoice.due_date) }}</span></div>
+          <div><span style="font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em;">Supply</span><br/><span style="font-size: 13px; color: #111827;">{{ invoice.place_of_supply_name || invoice.supply_type }}</span></div>
         </div>
       </div>
 
@@ -753,21 +753,21 @@ onMounted(async () => {
       <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px; font-family: -apple-system, sans-serif; font-size: 11px;">
         <thead>
           <tr :style="{ borderBottom: `2px solid ${pc}` }">
-            <th style="padding: 5px 0; text-align: left; font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_description', 'Description') }}</th>
-            <th v-if="pcol.hsn" style="padding: 5px 0; text-align: center; font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_hsn', 'HSN') }}</th>
-            <th v-if="pcol.qty" style="padding: 5px 0; text-align: right; font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_qty', 'Qty') }}</th>
-            <th v-if="pcol.rate && !isDC" style="padding: 5px 0; text-align: right; font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_rate', 'Rate') }}</th>
-            <th v-if="pcol.discount && hasItemDiscount && !isDC" style="padding: 5px 0; text-align: right; font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_discount', 'Disc%') }}</th>
-            <th v-if="pcol.amount && !isDC" style="padding: 5px 0; text-align: right; font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_amount', 'Amount') }}</th>
+            <th style="padding: 5px 0; text-align: left; font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_description', 'Description') }}</th>
+            <th v-if="pcol.hsn" style="padding: 5px 0; text-align: center; font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_hsn', 'HSN') }}</th>
+            <th v-if="pcol.qty" style="padding: 5px 0; text-align: right; font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_qty', 'Qty') }}</th>
+            <th v-if="pcol.rate && !isDC" style="padding: 5px 0; text-align: right; font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_rate', 'Rate') }}</th>
+            <th v-if="pcol.discount && hasItemDiscount && !isDC" style="padding: 5px 0; text-align: right; font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_discount', 'Disc%') }}</th>
+            <th v-if="pcol.amount && !isDC" style="padding: 5px 0; text-align: right; font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em;">{{ lbl('label_amount', 'Amount') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(it, idx) in items" :key="it.id" style="border-bottom: 1px solid #f3f4f6;">
             <td style="padding: 5px 0;">
               <span style="font-weight: 500; color: #111827;">{{ it.description }}</span>
-              <span v-if="pcol.unit && it.unit && it.unit !== 'Nos'" style="font-size: 10px; color: #9ca3af; margin-left: 6px;">{{ it.unit }}</span>
+              <span v-if="pcol.unit && it.unit && it.unit !== 'Nos'" style="font-size: 11px; color: #374151; margin-left: 6px;">{{ it.unit }}</span>
             </td>
-            <td v-if="pcol.hsn" style="padding: 5px 0; text-align: center; font-family: monospace; color: #9ca3af;">{{ it.hsn_sac || '—' }}</td>
+            <td v-if="pcol.hsn" style="padding: 5px 0; text-align: center; font-family: monospace; color: #374151;">{{ it.hsn_sac || '—' }}</td>
             <td v-if="pcol.qty" style="padding: 5px 0; text-align: right; color: #374151;">{{ fmtQty(it.quantity) }}</td>
             <td v-if="pcol.rate && !isDC" style="padding: 5px 0; text-align: right; color: #374151;">{{ inr(it.unit_price) }}</td>
             <td v-if="pcol.discount && hasItemDiscount && !isDC" style="padding: 5px 0; text-align: right; color: #15803d;">{{ parseFloat(it.discount_pct || 0) > 0 ? it.discount_pct + '%' : '—' }}</td>
@@ -781,22 +781,22 @@ onMounted(async () => {
         <p style="font-size: 11px; font-weight: 600; color: #b45309; text-transform: uppercase; letter-spacing: 0.1em;">This is not a tax invoice — for reference only</p>
       </div>
       <div v-if="isDC" style="margin-bottom: 20px; text-align: right;">
-        <p style="font-size: 12px; color: #6b7280;">Total Items: <strong>{{ items.length }}</strong> · Total Qty: <strong>{{ fmtQty(items.reduce((s, it) => s + parseFloat(it.quantity || 0), 0)) }}</strong></p>
+        <p style="font-size: 12px; color: #4b5563;">Total Items: <strong>{{ items.length }}</strong> · Total Qty: <strong>{{ fmtQty(items.reduce((s, it) => s + parseFloat(it.quantity || 0), 0)) }}</strong></p>
       </div>
 
       <!-- Totals — right aligned, minimal -->
       <div v-if="!isDC" style="display: flex; gap: 24px; margin-bottom: 24px;">
         <div v-if="ts.show_words" style="flex: 1;">
-          <p style="font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 4px;">{{ lbl('label_amount_words', 'Amount in Words') }}</p>
-          <p style="font-size: 12px; color: #6b7280; font-style: italic;">{{ amountInWords(invoice.total) }}</p>
+          <p style="font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 4px;">{{ lbl('label_amount_words', 'Amount in Words') }}</p>
+          <p style="font-size: 12px; color: #4b5563; font-style: italic;">{{ amountInWords(invoice.total) }}</p>
         </div>
         <div v-else style="flex: 1;"></div>
         <div :style="{ width: '200px', borderTop: `2px solid ${pc}`, paddingTop: '8px' }">
-          <div style="display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: #6b7280; font-weight: 600;"><span>{{ lbl('label_subtotal', 'Subtotal') }}</span><span>{{ inr(afterItemDiscount) }}</span></div>
+          <div style="display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: #4b5563; font-weight: 600;"><span>{{ lbl('label_subtotal', 'Subtotal') }}</span><span>{{ inr(afterItemDiscount) }}</span></div>
           <div v-if="invoiceDiscountOnly > 0" style="display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: #15803d;"><span>Discount</span><span>-{{ inr(invoiceDiscountOnly) }}</span></div>
-          <div v-if="invoice.cgst_total > 0" style="display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: #6b7280;"><span>{{ cgstLabel() }}</span><span>{{ inr(invoice.cgst_total) }}</span></div>
-          <div v-if="invoice.sgst_total > 0" style="display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: #6b7280;"><span>{{ sgstLabel() }}</span><span>{{ inr(invoice.sgst_total) }}</span></div>
-          <div v-if="invoice.igst_total > 0" style="display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: #6b7280;"><span>{{ igstLabel() }}</span><span>{{ inr(invoice.igst_total) }}</span></div>
+          <div v-if="invoice.cgst_total > 0" style="display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: #4b5563;"><span>{{ cgstLabel() }}</span><span>{{ inr(invoice.cgst_total) }}</span></div>
+          <div v-if="invoice.sgst_total > 0" style="display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: #4b5563;"><span>{{ sgstLabel() }}</span><span>{{ inr(invoice.sgst_total) }}</span></div>
+          <div v-if="invoice.igst_total > 0" style="display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: #4b5563;"><span>{{ igstLabel() }}</span><span>{{ inr(invoice.igst_total) }}</span></div>
           <div :style="{ display: 'flex', justifyContent: 'space-between', padding: '8px 0 4px', fontSize: '18px', fontWeight: 700, color: pc, borderTop: `2px solid ${pc}`, marginTop: '4px' }"><span>{{ lbl('label_net_amount', 'NET Amount') }}</span><span>{{ inr(invoice.total) }}</span></div>
           <div v-if="invoice.amount_paid > 0" style="display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: #15803d;"><span>Paid</span><span>{{ inr(invoice.amount_paid) }}</span></div>
           <div v-if="invoice.amount_due > 0" style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; font-weight: 700; color: #dc2626;"><span>{{ lbl('label_balance_due', 'Balance Due') }}</span><span>{{ inr(invoice.amount_due) }}</span></div>
@@ -816,11 +816,11 @@ onMounted(async () => {
               <th rowspan="2" style="padding: 4px 8px; border: 1px solid #e5e7eb; text-align: right; font-weight: 600;">Total Tax</th>
             </tr>
             <tr style="background: #f9fafb;">
-              <th style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 10px;">Rate</th>
-              <th style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right; font-size: 10px;">Amount</th>
+              <th style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 11px;">Rate</th>
+              <th style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right; font-size: 11px;">Amount</th>
               <template v-if="invoice.supply_type !== 'inter'">
-                <th style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 10px;">Rate</th>
-                <th style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right; font-size: 10px;">Amount</th>
+                <th style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 11px;">Rate</th>
+                <th style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right; font-size: 11px;">Amount</th>
               </template>
             </tr>
           </thead>
@@ -828,11 +828,11 @@ onMounted(async () => {
             <tr v-for="row in hsnSummary" :key="row.hsn + '_' + row.rate">
               <td style="padding: 3px 8px; border: 1px solid #e5e7eb; font-family: monospace;">{{ row.hsn }}</td>
               <td style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.taxable) }}</td>
-              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 10px;">{{ row.rate / 2 }}%</td>
+              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 11px;">{{ row.rate / 2 }}%</td>
               <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.cgst) }}</td>
-              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 10px;">{{ row.rate / 2 }}%</td>
+              <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 11px;">{{ row.rate / 2 }}%</td>
               <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.sgst) }}</td>
-              <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 10px;">{{ row.rate }}%</td>
+              <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: center; font-size: 11px;">{{ row.rate }}%</td>
               <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right;">{{ inr(row.igst) }}</td>
               <td style="padding: 3px 8px; border: 1px solid #e5e7eb; text-align: right; font-weight: 600;">{{ inr(row.cgst + row.sgst + row.igst) }}</td>
             </tr>
@@ -852,15 +852,15 @@ onMounted(async () => {
 
       <!-- Custom Footer -->
       <div v-if="ts.custom_footer" style="text-align: center; margin-bottom: 16px;">
-        <p style="font-size: 11px; color: #9ca3af; font-style: italic;">{{ ts.custom_footer }}</p>
+        <p style="font-size: 11px; color: #374151; font-style: italic;">{{ ts.custom_footer }}</p>
       </div>
 
       <!-- Bank + Notes -->
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 32px;">
         <div v-if="ts.show_bank && !isDC && (business?.bank_name || business?.upi_id)">
-          <p style="font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 6px;">{{ lbl('label_payment_details', 'Payment Details') }}</p>
+          <p style="font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 6px;">{{ lbl('label_payment_details', 'Payment Details') }}</p>
           <div style="display: flex; gap: 16px; align-items: flex-start;">
-            <div style="flex: 1; font-size: 11px; color: #6b7280; line-height: 1.8;">
+            <div style="flex: 1; font-size: 11px; color: #4b5563; line-height: 1.8;">
               <div v-if="business.bank_name">{{ business.bank_name }}</div>
               <div v-if="business.bank_account_no" style="font-family: monospace;">A/C: {{ business.bank_account_no }}</div>
               <div v-if="business.bank_ifsc" style="font-family: monospace;">IFSC: {{ business.bank_ifsc }}</div>
@@ -868,26 +868,26 @@ onMounted(async () => {
             </div>
             <div v-if="ts.show_qr && qrDataUrl && invoice?.amount_due > 0" style="text-align: center;">
               <img :src="qrDataUrl" style="width: 64px; height: 64px; border: 1px solid #e5e7eb;" alt="QR" />
-              <p style="font-size: 8px; color: #9ca3af; margin-top: 2px;">Scan to Pay</p>
+              <p style="font-size: 11px; color: #374151; margin-top: 2px;">Scan to Pay</p>
             </div>
           </div>
         </div>
         <div>
           <div v-if="ts.show_notes && (invoice.notes || business?.invoice_notes)" style="margin-bottom: 8px;">
-            <p style="font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 2px;">{{ lbl('label_notes', 'Notes') }}</p>
-            <p style="font-size: 11px; color: #6b7280;">{{ invoice.notes || business?.invoice_notes }}</p>
+            <p style="font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 2px;">{{ lbl('label_notes', 'Notes') }}</p>
+            <p style="font-size: 11px; color: #4b5563;">{{ invoice.notes || business?.invoice_notes }}</p>
           </div>
           <div v-if="ts.show_terms && (invoice.terms || business?.invoice_terms)">
-            <p style="font-size: 9px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 2px;">{{ lbl('label_terms', 'Terms') }}</p>
-            <p style="font-size: 11px; color: #6b7280;">{{ invoice.terms || business?.invoice_terms }}</p>
+            <p style="font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 2px;">{{ lbl('label_terms', 'Terms') }}</p>
+            <p style="font-size: 11px; color: #4b5563;">{{ invoice.terms || business?.invoice_terms }}</p>
           </div>
         </div>
       </div>
 
       <!-- Signature — minimal -->
       <div v-if="ts.show_signature" style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 40px;">
-        <div style="text-align: center;"><div style="border-top: 1px solid #d1d5db; padding-top: 8px; margin-top: 48px;"><p style="font-size: 10px; color: #9ca3af;">{{ lbl('label_customer_sig', 'Customer Signature') }}</p></div></div>
-        <div style="text-align: center;"><div style="border-top: 1px solid #d1d5db; padding-top: 8px; margin-top: 48px;"><p style="font-size: 10px; color: #9ca3af;">{{ lbl('label_auth_sig', 'Authorised Signatory') }}</p></div></div>
+        <div style="text-align: center;"><div style="border-top: 1px solid #d1d5db; padding-top: 8px; margin-top: 48px;"><p style="font-size: 11px; color: #374151;">{{ lbl('label_customer_sig', 'Customer Signature') }}</p></div></div>
+        <div style="text-align: center;"><div style="border-top: 1px solid #d1d5db; padding-top: 8px; margin-top: 48px;"><p style="font-size: 11px; color: #374151;">{{ lbl('label_auth_sig', 'Authorised Signatory') }}</p></div></div>
       </div>
     </div>
 
@@ -1030,11 +1030,11 @@ onMounted(async () => {
             <th rowspan="2" style="padding: 4px 8px; font-size: 11px; text-align: right; border-bottom: 1px solid #000;">Total Tax</th>
           </tr>
           <tr style="background: #f3f4f6;">
-            <th style="padding: 3px 8px; font-size: 10px; text-align: center; border-right: 1px solid #ddd; border-bottom: 1px solid #000;">Rate</th>
-            <th style="padding: 3px 8px; font-size: 10px; text-align: right; border-right: 1px solid #000; border-bottom: 1px solid #000;">Amount</th>
+            <th style="padding: 3px 8px; font-size: 11px; text-align: center; border-right: 1px solid #ddd; border-bottom: 1px solid #000;">Rate</th>
+            <th style="padding: 3px 8px; font-size: 11px; text-align: right; border-right: 1px solid #000; border-bottom: 1px solid #000;">Amount</th>
             <template v-if="invoice.supply_type !== 'inter'">
-              <th style="padding: 3px 8px; font-size: 10px; text-align: center; border-right: 1px solid #ddd; border-bottom: 1px solid #000;">Rate</th>
-              <th style="padding: 3px 8px; font-size: 10px; text-align: right; border-right: 1px solid #000; border-bottom: 1px solid #000;">Amount</th>
+              <th style="padding: 3px 8px; font-size: 11px; text-align: center; border-right: 1px solid #ddd; border-bottom: 1px solid #000;">Rate</th>
+              <th style="padding: 3px 8px; font-size: 11px; text-align: right; border-right: 1px solid #000; border-bottom: 1px solid #000;">Amount</th>
             </template>
           </tr>
         </thead>
@@ -1042,11 +1042,11 @@ onMounted(async () => {
           <tr v-for="row in hsnSummary" :key="row.hsn + '_' + row.rate" style="border-bottom: 1px solid #ddd;">
             <td style="padding: 3px 8px; font-size: 11px; font-family: monospace; border-right: 1px solid #000;">{{ row.hsn }}</td>
             <td style="padding: 3px 8px; font-size: 11px; text-align: right; border-right: 1px solid #000;">{{ inr(row.taxable) }}</td>
-            <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; font-size: 10px; text-align: center; border-right: 1px solid #ddd;">{{ row.rate / 2 }}%</td>
+            <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; font-size: 11px; text-align: center; border-right: 1px solid #ddd;">{{ row.rate / 2 }}%</td>
             <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; font-size: 11px; text-align: right; border-right: 1px solid #000;">{{ inr(row.cgst) }}</td>
-            <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; font-size: 10px; text-align: center; border-right: 1px solid #ddd;">{{ row.rate / 2 }}%</td>
+            <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; font-size: 11px; text-align: center; border-right: 1px solid #ddd;">{{ row.rate / 2 }}%</td>
             <td v-if="invoice.supply_type !== 'inter'" style="padding: 3px 8px; font-size: 11px; text-align: right; border-right: 1px solid #000;">{{ inr(row.sgst) }}</td>
-            <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; font-size: 10px; text-align: center; border-right: 1px solid #ddd;">{{ row.rate }}%</td>
+            <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; font-size: 11px; text-align: center; border-right: 1px solid #ddd;">{{ row.rate }}%</td>
             <td v-if="invoice.supply_type === 'inter'" style="padding: 3px 8px; font-size: 11px; text-align: right; border-right: 1px solid #000;">{{ inr(row.igst) }}</td>
             <td style="padding: 3px 8px; font-size: 11px; text-align: right; font-weight: 600;">{{ inr(row.cgst + row.sgst + row.igst) }}</td>
           </tr>
@@ -1082,7 +1082,7 @@ onMounted(async () => {
         </div>
         <div v-if="ts.show_qr && qrDataUrl && invoice?.amount_due > 0" style="margin-top: 8px;">
           <img :src="qrDataUrl" style="width: 72px; height: 72px; margin: 0 auto; border: 1px solid #ddd;" alt="UPI QR" />
-          <p style="font-size: 9px; color: #666;">Scan to Pay via UPI</p>
+          <p style="font-size: 11px; color: #666;">Scan to Pay via UPI</p>
         </div>
       </div>
 
@@ -1105,13 +1105,13 @@ onMounted(async () => {
 
       <!-- Terms -->
       <div v-if="ts.show_terms" :style="{ borderTop: `1px solid ${pc}`, padding: '3px 10px' }">
-        <p style="font-size: 10px; font-weight: 700;">Terms & Conditions</p>
-        <p v-if="invoice.terms || business?.invoice_terms" style="font-size: 9px; color: #333; margin-top: 1px;">{{ invoice.terms || business?.invoice_terms }}</p>
+        <p style="font-size: 11px; font-weight: 700;">Terms & Conditions</p>
+        <p v-if="invoice.terms || business?.invoice_terms" style="font-size: 11px; color: #333; margin-top: 1px;">{{ invoice.terms || business?.invoice_terms }}</p>
       </div>
 
       <!-- Footer -->
       <div style="border-top: 1px solid #000; padding: 6px; text-align: center;">
-        <p style="font-size: 10px; font-style: italic; color: #666;">{{ ts.custom_footer || 'This is a Computer Generated Invoice' }}</p>
+        <p style="font-size: 11px; font-style: italic; color: #666;">{{ ts.custom_footer || 'This is a Computer Generated Invoice' }}</p>
       </div>
     </div>
 
@@ -1146,8 +1146,8 @@ body.paper-thermal58 .print-page { width: 58mm; padding: 2mm 3mm; }
 .receipt-pair > :last-child { text-align: right; }
 .receipt-item { padding: 1.5mm 0; border-bottom: 1px dotted #666; break-inside: avoid; }
 .receipt-item > strong { display: block; }
-.receipt-item p { font-size: 10px; }
-.receipt-total { font-size: 14px; }
+.receipt-item p { font-size: 11px; }
+.receipt-total { font-size: 15px; font-weight: 800; }
 .receipt-qr { display: block; width: 22mm; height: 22mm; margin: 2mm auto; image-rendering: pixelated; }
 .receipt-thanks { font-weight: 700; margin: 3mm 0 5mm !important; }
 /* Traditional template */
