@@ -250,14 +250,17 @@ const quickActions = [
           <p class="text-[11px] text-gray-400 mb-4">
             Lifetime collected: {{ inrCompact(summary.total_collected || 0) }}
           </p>
-          <div class="flex items-end gap-2 h-32">
+          <div class="flex items-end gap-2" role="img" :aria-label="'Payments received, last 6 months: ' + chartMonths.map(m => m.label + ' ' + inrCompact(m.value)).join(', ')">
             <template v-for="month in chartMonths" :key="month.key">
               <div class="flex-1 flex flex-col items-center gap-1.5 group">
                 <p class="text-[10px] font-bold text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity tabular-nums">
                   {{ inrCompact(month.value) }}
                 </p>
-                <div class="w-full rounded-md transition-all duration-300 group-hover:opacity-90"
-                  :style="{ height: month.pct + '%', background: month.pct > 60 ? 'linear-gradient(180deg, #6366f1, #4f46e5)' : month.pct > 30 ? 'linear-gradient(180deg, #818cf8, #6366f1)' : '#e0e7ff' }">
+                <!-- Fixed-height track so the bar's percentage height has something to measure against -->
+                <div class="w-full h-24 flex items-end">
+                  <div class="w-full rounded-md transition-all duration-300 group-hover:opacity-90"
+                    :style="{ height: month.pct + '%', background: month.pct > 60 ? 'linear-gradient(180deg, #6366f1, #4f46e5)' : month.pct > 30 ? 'linear-gradient(180deg, #818cf8, #6366f1)' : '#e0e7ff' }">
+                  </div>
                 </div>
                 <p class="text-[11px] font-medium text-gray-400">{{ month.label }}</p>
               </div>
