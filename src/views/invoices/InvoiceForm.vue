@@ -800,7 +800,7 @@ async function submit() {
       <div class="flex items-center gap-2">
         <!-- Shortcut hints — desktop only, inline in toolbar right -->
         <div class="hidden lg:flex items-center gap-3 mr-2 text-[10px] text-gray-400 font-medium">
-          <span><kbd class="px-1 py-0.5 bg-gray-100 border border-gray-200 rounded text-[9px] font-mono">F2</kbd> Client</span>
+          <span><kbd class="px-1 py-0.5 bg-gray-100 border border-gray-200 rounded text-[9px] font-mono">F2</kbd> Customer</span>
           <span><kbd class="px-1 py-0.5 bg-gray-100 border border-gray-200 rounded text-[9px] font-mono">F3</kbd> Items</span>
           <span><kbd class="px-1 py-0.5 bg-gray-100 border border-gray-200 rounded text-[9px] font-mono">↑↓ Enter</kbd> Pick</span>
           <span><kbd class="px-1 py-0.5 bg-gray-100 border border-gray-200 rounded text-[9px] font-mono">Ctrl+S</kbd> Save</span>
@@ -1360,7 +1360,7 @@ async function submit() {
       <button type="submit" form="invoice-form" :disabled="loading"
         class="flex-1 py-4 px-4 rounded-2xl font-bold text-base text-white flex items-center justify-center gap-2 transition disabled:opacity-60 min-h-[52px]"
         style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);">
-        {{ loading ? 'Saving…' : isEdit ? 'Save Bill' : 'Save Bill' }}
+        {{ loading ? 'Saving…' : isEdit ? 'Save changes' : 'Save invoice' }}
       </button>
     </div>
   </div>

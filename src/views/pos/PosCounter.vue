@@ -269,7 +269,7 @@ onUnmounted(()=>{stopConnectionMonitor();if(html5QrCode){try{html5QrCode.stop()}
       <p v-if="shiftMode==='open'">Enter the cash already kept in the drawer before billing starts.</p>
       <template v-else>
         <p>Count the physical cash in the drawer and enter it below.</p>
-        <div class="shift-summary"><span>Bills <b>{{currentShift?.invoice_count||0}}</b></span><span>Cash sales <b>{{inr(currentShift?.cash_sales||0)}}</b></span><span>UPI <b>{{inr(currentShift?.upi_sales||0)}}</b></span><span>Card <b>{{inr(currentShift?.card_sales||0)}}</b></span><span class="wide">Expected drawer cash <b>{{inr(currentShift?.expected_cash||0)}}</b></span></div>
+        <div class="shift-summary"><span>Invoices <b>{{currentShift?.invoice_count||0}}</b></span><span>Cash sales <b>{{inr(currentShift?.cash_sales||0)}}</b></span><span>UPI <b>{{inr(currentShift?.upi_sales||0)}}</b></span><span>Card <b>{{inr(currentShift?.card_sales||0)}}</b></span><span class="wide">Expected drawer cash <b>{{inr(currentShift?.expected_cash||0)}}</b></span></div>
       </template>
       <label>{{shiftMode==='open'?'Opening cash':'Counted cash'}}<input v-if="shiftMode==='open'" v-model.number="openingCash" type="number" min="0" step="0.01" required autofocus><input v-else v-model.number="countedCash" type="number" min="0" step="0.01" required autofocus></label>
       <label v-if="shiftMode==='close'">Note (optional)<textarea v-model="closingNote" maxlength="500" placeholder="Reason for extra or short cash"></textarea></label>

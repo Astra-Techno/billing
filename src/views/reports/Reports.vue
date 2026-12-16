@@ -215,7 +215,7 @@ useListRefresh(() => {
     <template v-if="!loading && activeTab === 'outstanding'">
       <div class="card" data-tour="report-content">
         <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 class="section-title mb-0">Bills to Collect</h2>
+          <h2 class="section-title mb-0">Invoices to collect</h2>
           <div class="flex items-center gap-3">
             <span class="font-bold text-danger-600">{{ inr(outstandingTotal) }}</span>
             <button v-if="outstanding.length" @click="exportOutstandingCSV"
@@ -293,7 +293,7 @@ useListRefresh(() => {
               <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
                 <tr>
                   <th class="px-4 py-3 text-left">Invoice</th>
-                  <th class="px-4 py-3 text-left">Client</th>
+                  <th class="px-4 py-3 text-left">Customer</th>
                   <th class="px-4 py-3 text-right">Taxable</th>
                   <th class="px-4 py-3 text-right">CGST</th>
                   <th class="px-4 py-3 text-right">SGST</th>
