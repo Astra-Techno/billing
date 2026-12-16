@@ -1,6 +1,6 @@
 # AI Billing for Android (Flutter)
 
-Phase 1 of the phone app for AI Billing. It talks to the **existing PHP API** with the same
+The phone app for AI Billing (Phases 1 and 2). It talks to the **existing PHP API** with the same
 sign-in and endpoints as the web app, so the backend needs no change.
 
 ## What Phase 1 does
@@ -21,22 +21,40 @@ sign-in and endpoints as the web app, so the backend needs no change.
 Tax, discount and round-off always come from the server; the phone shows an estimate while billing.
 The sign-in token is kept in Android's encrypted storage, and any 401 signs the phone out.
 
+## What Phase 2 adds
+
+| Feature | How it works | API it uses |
+|---|---|---|
+| Bluetooth printing | More > Bluetooth printer lists printers already paired in Android settings (58 mm PSF588/SC588 and similar). Print from Sale complete or any bill, print a test page, or switch on "Print every sale". The receipt is the same ESC/POS receipt the Counter PC prints. | `GET /invoice/{id}/serial-data` |
+| Barcode scanning | The scan button in the New bill search box opens the camera; keep scanning and each item adds itself (barcode first, then SKU). Unknown codes say so. | none (uses the saved item list) |
+| Offline quick bills | Opening New bill saves the shop's items on the phone. With no internet, a cash, UPI or card sale can be kept on the phone ("Keep on phone, send later"), a pending receipt can still be printed, and Home shows what is waiting. It sends by itself when the app opens, every 45 seconds while open, or with Send now. Each kept sale reuses its own `pos_request_id` and sale date, so a retry never bills twice. A sale the server turns down (for example, an item no longer sold) stays on the phone, marked, to retry or remove. "Customer will pay later" still needs the internet. | `task/Invoice/checkout` (idempotent on `pos_request_id`) |
+
+The Bluetooth code is a small Kotlin channel in `MainActivity.kt` (classic Bluetooth serial), with no
+third-party printer plugin. Android 12+ asks for "Nearby devices" the first time you look for a printer.
+Camera scanning uses `mobile_scanner` (Google ML Kit) and asks for the camera the first time.
+
+Kept sales and the saved item list belong to one server and shop. Signing out keeps them, so they can be sent
+after the same shop signs in again; the sign-out box warns when sales are still waiting.
+
 ## Run it
 
 ```
 cd mobile
 flutter pub get
 flutter run            # with an Android phone or emulator connected
-flutter test           # unit tests plus a sign-in-to-sale flow test against a fake server
+flutter test           # unit tests plus flow tests (sale, offline sale, scanning, printing) against a fake server
 flutter build apk --release
 ```
 
 Needs Flutter 3.50 or newer. Release signing and the Play Store listing come in Phase 3.
 
-## Not in Phase 1
+## Not yet done
 
-Bluetooth thermal printing, barcode scanning with the camera, the offline quick-bill queue and cashier shifts
-are Phase 2. See the plan doc for the full phasing.
+- **Cashier shifts (open and close the till)** are left out. The server only allows shifts from a paired
+  Counter PC (`CashierShift` needs a device and counter id from counter pairing), so a phone can't open one
+  without a backend change. See the gaps below.
+- Not checked on a real phone yet: the APK build, the Bluetooth printer and the camera. The tests run the
+  screens against fakes, and the Kotlin channel was compiled against the Android and Flutter libraries.
 
 ## API gaps noticed (backend left unchanged)
 
@@ -48,3 +66,8 @@ are Phase 2. See the plan doc for the full phasing.
 - `list/Invoice` takes one `filter.status`, so "all unpaid" (sent, part paid and overdue together) needs three calls; the Bills tab shows them as separate filters.
 - `item/Business` returns every business column to the phone, including bank details; a slimmer read for the app would be safer.
 - No figure for today's sales, so Home adds up today's bills (up to 1,000) on the phone.
+- Cashier shifts only work for a paired Counter PC; a phone (or a phone paired as a counter) would need
+  `CashierShift` to accept the signed-in user without a device id.
+- Offline sales are checked against stock and prices only when they reach the server; there is no way to hold
+  stock for a phone while it is offline.
+- Offline receipts can't show the final bill number or GST split, because both are made by the server at checkout.

@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../core/api.dart';
 import '../core/events.dart';
 import '../core/format.dart';
+import '../core/offline.dart';
 import '../main.dart';
 import '../theme.dart';
 import 'bill_done_screen.dart';
@@ -27,6 +28,10 @@ class _PayScreenState extends State<PayScreen> {
   String? _upiId;
   String _shopName = '';
 
+  /// The last attempt failed for want of a connection, so the sale can be
+  /// kept on the phone instead.
+  bool _canSaveOffline = false;
+
   /// One id per sale attempt. Kept on a network failure so a retry can't
   /// bill twice; the server answers a repeat with the first result.
   String? _requestId;
@@ -39,17 +44,31 @@ class _PayScreenState extends State<PayScreen> {
 
   Future<void> _loadUpi() async {
     final session = SessionScope.read(context);
+    final scope = scopeOf(session.api);
     _shopName = session.business?.name ?? '';
     try {
       final b = await session.api.item('Business');
       final upi = '${b['upi_id'] ?? ''}'.trim();
+      final name = '${b['name'] ?? _shopName}';
+      session.cache
+          .saveShop(scope, name: name, upiId: upi.isEmpty ? null : upi)
+          .catchError((_) {});
       if (mounted) {
         setState(() {
           _upiId = upi.isEmpty ? null : upi;
-          _shopName = '${b['name'] ?? _shopName}';
+          _shopName = name;
         });
       }
-    } catch (_) {}
+    } catch (_) {
+      // No signal: the UPI QR still works from the saved shop details.
+      final saved = await session.cache.loadShop(scope).catchError((_) => null);
+      if (saved != null && mounted) {
+        setState(() {
+          _upiId = saved.upiId;
+          _shopName = saved.name ?? _shopName;
+        });
+      }
+    }
   }
 
   String _upiLink(double amount) => Uri(
@@ -63,22 +82,31 @@ class _PayScreenState extends State<PayScreen> {
     },
   ).toString();
 
+  /// The checkout request for this attempt. The dates are fixed when the
+  /// attempt starts, so a sale sent later keeps the day it was made.
+  Map<String, dynamic>? _body;
+
   Future<void> _complete() async {
     setState(() {
       _busy = true;
       _error = null;
+      _canSaveOffline = false;
     });
     _requestId ??= const Uuid().v4();
+    // A new payment method after a failed try is a new request body, but
+    // keeps the same id so the server still sees one sale.
+    _body = {
+      ...(_body ?? widget.draft.payload()),
+      'pos_request_id': _requestId,
+      'payment_date': _body?['payment_date'] ?? today(),
+      'method': _method,
+    };
     final api = SessionScope.read(context).api;
     final nav = Navigator.of(context);
     try {
-      final data = await api.task('Invoice', 'checkout', {
-        ...widget.draft.payload(),
-        'pos_request_id': _requestId,
-        'payment_date': today(),
-        'method': _method,
-      });
+      final data = await api.task('Invoice', 'checkout', _body!);
       _requestId = null;
+      _body = null;
       notifyBillsChanged();
       final done = await nav.push<bool>(
         MaterialPageRoute(
@@ -93,17 +121,77 @@ class _PayScreenState extends State<PayScreen> {
       );
       nav.pop(done ?? true);
     } on ApiException catch (e) {
-      if (!e.isNetwork) _requestId = null;
+      if (!e.isNetwork) {
+        _requestId = null;
+        _body = null;
+      }
       if (mounted) {
-        setState(
-          () => _error = e.isNetwork
-              ? 'No connection. Your bill is safe; tap Complete sale again to retry.'
-              : e.message,
-        );
+        setState(() {
+          _canSaveOffline = e.isNetwork;
+          _error = e.isNetwork
+              ? 'No internet right now. Try again, or keep this sale on the phone and it will be sent by itself when the internet is back.'
+              : e.message;
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Keeps the sale on the phone with the same request id, so even if the
+  /// first try did reach the server, sending it later can't bill twice.
+  Future<void> _saveOffline() async {
+    final session = SessionScope.read(context);
+    final nav = Navigator.of(context);
+    final body = _body;
+    if (body == null || _requestId == null) return;
+    final cart = widget.draft.cart;
+    final bill = QueuedBill(
+      id: _requestId!,
+      scope: scopeOf(session.api),
+      body: {...body, 'method': _method},
+      total: cart.total,
+      customer: widget.draft.customerName,
+      lines: [
+        for (final l in cart.lines)
+          {
+            'name': l.name,
+            'qty': l.quantity,
+            'unit': l.unit,
+            'amount': (l.total * 100).roundToDouble() / 100,
+          },
+      ],
+      createdAt: DateTime.now(),
+    );
+    setState(() => _busy = true);
+    try {
+      await session.offline.add(bill);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = 'Could not save on this phone. Please try again.';
+        });
+      }
+      return;
+    }
+    _requestId = null;
+    _body = null;
+    final done = await nav.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BillDoneScreen(
+          invoiceId: 0,
+          number: null,
+          total: cart.total,
+          paid: true,
+          customer: widget.draft.customerName,
+          pending: bill,
+          shopName: _shopName,
+          upiId: _upiId,
+        ),
+      ),
+    );
+    nav.pop(done ?? true);
   }
 
   /// Customer takes the goods now and pays later (credit). Saved as an
@@ -246,6 +334,15 @@ class _PayScreenState extends State<PayScreen> {
                 style: const TextStyle(color: AppColors.danger),
               ),
             ),
+            if (_canSaveOffline) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                key: const Key('save-offline'),
+                onPressed: _busy ? null : _saveOffline,
+                icon: const Icon(Icons.cloud_upload_outlined),
+                label: const Text('Keep on phone, send later'),
+              ),
+            ],
           ],
         ],
       ),

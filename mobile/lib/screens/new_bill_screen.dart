@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
+import '../core/barcode.dart';
 import '../core/cart.dart';
 import '../core/format.dart';
+import '../core/offline.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'customer_picker.dart';
 import 'pay_screen.dart';
+import 'scan_screen.dart';
 
 /// What the Pay screen needs to finish a sale.
 class BillDraft {
@@ -53,6 +56,9 @@ class _NewBillScreenState extends State<NewBillScreen> {
   String? _error;
   String _category = 'All';
 
+  /// Set when the items shown were saved earlier because there is no signal.
+  DateTime? _offlineSince;
+
   @override
   void initState() {
     super.initState();
@@ -66,7 +72,9 @@ class _NewBillScreenState extends State<NewBillScreen> {
   }
 
   Future<void> _load() async {
-    final api = SessionScope.read(context).api;
+    final session = SessionScope.read(context);
+    final api = session.api;
+    final scope = scopeOf(api);
     setState(() {
       _loading = true;
       _error = null;
@@ -85,23 +93,37 @@ class _NewBillScreenState extends State<NewBillScreen> {
       final locations = overview['locations'] is List
           ? overview['locations'] as List
           : const [];
+      final locationId =
+          int.tryParse('${overview['defaultId'] ?? ''}') ??
+          (locations.isNotEmpty
+              ? int.tryParse('${(locations.first as Map)['id']}')
+              : null);
+      // Keep a copy so the counter keeps working when the signal drops.
+      session.cache
+          .saveCatalogue(scope, products, locationId ?? _locationId)
+          .catchError((_) {});
       if (!mounted) return;
       setState(() {
         _products = products;
-        _locationId =
-            int.tryParse('${overview['defaultId'] ?? ''}') ??
-            (locations.isNotEmpty
-                ? int.tryParse('${(locations.first as Map)['id']}')
-                : null);
+        _locationId = locationId ?? _locationId;
+        _offlineSince = null;
         _loading = false;
       });
     } on ApiException catch (e) {
-      if (mounted) {
-        setState(() {
+      final saved = e.isNetwork
+          ? await session.cache.loadCatalogue(scope).catchError((_) => null)
+          : null;
+      if (!mounted) return;
+      setState(() {
+        if (saved != null && saved.products.isNotEmpty) {
+          _products = saved.products;
+          _locationId = saved.locationId;
+          _offlineSince = saved.savedAt;
+        } else {
           _error = e.message;
-          _loading = false;
-        });
-      }
+        }
+        _loading = false;
+      });
     }
   }
 
@@ -136,23 +158,40 @@ class _NewBillScreenState extends State<NewBillScreen> {
 
   /// Enter on the search box adds an exact barcode or SKU match, like the web counter.
   void _addExact(String value) {
-    final q = value.trim().toLowerCase();
+    final q = value.trim();
     if (q.isEmpty) return;
-    Map<String, dynamic>? hit;
-    for (final p in _products) {
-      if ('${p['barcode'] ?? ''}'.toLowerCase() == q ||
-          '${p['sku'] ?? ''}'.toLowerCase() == q) {
-        hit = p;
-        break;
-      }
-    }
-    hit ??= _visible.length == 1 ? _visible.first : null;
+    final hit =
+        findProductByCode(_products, q) ??
+        (_visible.length == 1 ? _visible.first : null);
     if (hit != null) {
       setState(() {
-        _cart.add(hit!);
+        _cart.add(hit);
         _search.clear();
       });
     }
+  }
+
+  /// One scanned code: add the item, or say plainly that it isn't known.
+  ScanOutcome _onScanned(String code) {
+    final hit = findProductByCode(_products, code);
+    if (hit == null) {
+      return ScanOutcome(
+        'No item has barcode $code. Add it to the item on the web app.',
+      );
+    }
+    setState(() => _cart.add(hit));
+    final id = int.tryParse('${hit['id']}') ?? 0;
+    final qty = _cart.qtyOf(id);
+    return ScanOutcome(
+      '${hit['name']} added${qty > 1 ? ' (${qty.toStringAsFixed(qty == qty.roundToDouble() ? 0 : 2)} in bill)' : ''}',
+      added: true,
+    );
+  }
+
+  Future<void> _scan() async {
+    final scanner = SessionScope.read(context).scanner ?? const CameraScanner();
+    await scanner.scan(context, _onScanned);
+    if (mounted) setState(() {});
   }
 
   Future<void> _pickCustomer() async {
@@ -241,7 +280,13 @@ class _NewBillScreenState extends State<NewBillScreen> {
                 hintText: 'Search items or type a barcode',
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _search.text.isEmpty
-                    ? null
+                    ? IconButton(
+                        key: const Key('scan-barcode'),
+                        tooltip: 'Scan barcode',
+                        color: AppColors.primary,
+                        icon: const Icon(Icons.qr_code_scanner_rounded),
+                        onPressed: _loading ? null : _scan,
+                      )
                     : IconButton(
                         tooltip: 'Clear',
                         icon: const Icon(Icons.clear_rounded),
@@ -250,6 +295,14 @@ class _NewBillScreenState extends State<NewBillScreen> {
               ),
             ),
           ),
+          if (_offlineSince != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: OfflineNote(
+                'No internet. Showing items saved ${savedWhen(_offlineSince!)}. '
+                'Cash, UPI and card sales are kept on the phone and sent later.',
+              ),
+            ),
           if (!_loading && _categories.length > 2)
             SizedBox(
               height: 46,

@@ -5,6 +5,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'barcode.dart';
+import 'local_store.dart';
+import 'offline.dart';
+import 'printer.dart';
 
 /// The live billing server. A different one can be set on the sign-in screen.
 const defaultApiUrl = 'https://billing.cloudkart24.com/api';
@@ -27,12 +31,40 @@ class Business {
 
 /// Who is signed in, to which shop, and the API client that carries it.
 class Session extends ChangeNotifier {
-  Session({FlutterSecureStorage? secure, ApiClient? api})
-    : _secure = secure ?? const FlutterSecureStorage(),
-      api = api ?? ApiClient(baseUrl: defaultApiUrl);
+  Session({
+    FlutterSecureStorage? secure,
+    ApiClient? api,
+    LocalStore? store,
+    PrinterPort? printerPort,
+    this.scanner,
+  }) : _secure = secure ?? const FlutterSecureStorage(),
+       api = api ?? ApiClient(baseUrl: defaultApiUrl),
+       store = store ?? FileStore() {
+    offline = OfflineQueue(this.store);
+    cache = OfflineCache(this.store);
+    printer = PrinterSettings(
+      port: printerPort ?? AndroidBluetoothPrinter(),
+      store: this.store,
+    );
+  }
 
   final FlutterSecureStorage _secure;
   final ApiClient api;
+
+  /// Phone-side storage for offline billing and printer choice.
+  final LocalStore store;
+
+  /// Sales made with no signal, waiting to be sent.
+  late final OfflineQueue offline;
+
+  /// Items and shop details for billing with no signal.
+  late final OfflineCache cache;
+
+  /// The paired Bluetooth printer.
+  late final PrinterSettings printer;
+
+  /// The camera scanner; null means the real one.
+  final ScannerPort? scanner;
 
   bool ready = false;
   String userName = '';
@@ -74,6 +106,11 @@ class Session extends ChangeNotifier {
       } catch (_) {}
     }
     api.onUnauthorized = () => _clear();
+    try {
+      await offline.load().timeout(const Duration(seconds: 5));
+      await printer.load().timeout(const Duration(seconds: 5));
+    } catch (_) {}
+    offline.useScope(scopeOf(api));
     ready = true;
     notifyListeners();
   }
@@ -105,6 +142,7 @@ class Session extends ChangeNotifier {
             .toList();
     api.token = '${data['token']}';
     api.businessId = int.tryParse('${data['business_id'] ?? ''}');
+    offline.useScope(scopeOf(api));
     await _save();
     notifyListeners();
   }
@@ -116,6 +154,7 @@ class Session extends ChangeNotifier {
       api.token = '${d['token']}';
     }
     api.businessId = id;
+    offline.useScope(scopeOf(api));
     await _save();
     notifyListeners();
   }
@@ -143,9 +182,12 @@ class Session extends ChangeNotifier {
     if (api.token != null) await _secure.write(key: _kToken, value: api.token);
   }
 
+  /// Sales saved offline are kept on sign-out: they belong to the shop and
+  /// send the next time anyone signs in to it on this phone.
   Future<void> _clear() async {
     api.token = null;
     api.businessId = null;
+    offline.useScope(scopeOf(api));
     businesses = [];
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kBusiness);

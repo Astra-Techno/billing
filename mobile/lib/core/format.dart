@@ -51,3 +51,12 @@ String initials(String name) {
   if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
+
+/// "at 4:10 PM" today, "on 15 Dec, 4:10 PM" earlier.
+String savedWhen(DateTime when, [DateTime? now]) {
+  final n = now ?? DateTime.now();
+  final time = DateFormat('h:mm a').format(when);
+  final sameDay =
+      when.year == n.year && when.month == n.month && when.day == n.day;
+  return sameDay ? 'at $time' : 'on ${DateFormat('d MMM').format(when)}, $time';
+}

@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../core/events.dart';
+import '../main.dart';
 import '../theme.dart';
 import 'bills_screen.dart';
 import 'customers_screen.dart';
@@ -15,8 +19,41 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _tab = 0;
+  Timer? _timer;
+
+  /// How often to try sending sales saved while offline.
+  static const _syncEvery = Duration(seconds: 45);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sendSaved());
+    _timer = Timer.periodic(_syncEvery, (_) => _sendSaved());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _sendSaved();
+  }
+
+  /// Quietly sends sales kept on the phone, if any are waiting.
+  Future<void> _sendSaved() async {
+    if (!mounted) return;
+    final session = SessionScope.read(context);
+    if (session.offline.waitingCount == 0) return;
+    final result = await session.offline.sync(session.api);
+    if (result.sent > 0) notifyBillsChanged();
+  }
 
   void _go(int tab) => setState(() => _tab = tab);
 

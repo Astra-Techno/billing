@@ -7,6 +7,7 @@ import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'bill_detail_screen.dart';
+import 'waiting_bills_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -127,6 +128,20 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: 18),
+            ListenableBuilder(
+              listenable: session.offline,
+              builder: (context, _) => session.offline.bills.isEmpty
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _WaitingCard(
+                        count: session.offline.bills.length,
+                        total: session.offline.total,
+                        failed: session.offline.bills.any((b) => b.failed),
+                        sending: session.offline.syncing,
+                      ),
+                    ),
+            ),
             if (_error != null && _recent.isEmpty)
               ErrorRetry(_error!, onRetry: _load)
             else ...[
@@ -201,6 +216,82 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Sales kept on the phone while offline, with a way to send them now.
+class _WaitingCard extends StatelessWidget {
+  const _WaitingCard({
+    required this.count,
+    required this.total,
+    required this.failed,
+    required this.sending,
+  });
+
+  final int count;
+  final double total;
+  final bool failed;
+  final bool sending;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      key: const Key('waiting-sales'),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const WaitingBillsScreen())),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: failed ? AppColors.dangerSoft : AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  failed
+                      ? Icons.error_outline_rounded
+                      : Icons.cloud_upload_outlined,
+                  color: failed ? AppColors.danger : AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$count ${count == 1 ? 'sale' : 'sales'} on this phone',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      failed
+                          ? 'One needs a look before it can be sent'
+                          : '${inr(total)} waiting for internet',
+                      style: TextStyle(
+                        color: failed ? AppColors.danger : AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: sending ? null : () => sendWaitingBills(context),
+                child: Text(sending ? 'Sending…' : 'Send now'),
+              ),
+            ],
+          ),
         ),
       ),
     );

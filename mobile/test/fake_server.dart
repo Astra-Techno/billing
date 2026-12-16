@@ -1,0 +1,108 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+/// A pretend billing server that answers like the real API.
+class FakeServer {
+  final calls = <http.Request>[];
+  Map<String, dynamic>? checkoutBody;
+  final checkouts = <Map<String, dynamic>>[];
+
+  /// When true every call fails as if the phone had no signal.
+  bool offline = false;
+
+  http.Response _ok(Object data, {int? total}) => http.Response(
+    jsonEncode({'success': true, 'data': data, 'total': ?total}),
+    200,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
+
+  Future<http.Response> handle(http.Request req) async {
+    if (offline) throw http.ClientException('no signal');
+    calls.add(req);
+    final path = req.url.path.replaceFirst('/api/', '');
+    switch (path) {
+      case 'login':
+        return _ok({
+          'token': 'tok',
+          'user': {'id': 1, 'name': 'Mathavan K'},
+          'businesses': [
+            {'id': 5, 'name': 'Sri Murugan Stores', 'role': 'owner'},
+          ],
+          'business_id': 5,
+        });
+      case 'list/Dashboard:stats':
+        return _ok([
+          {
+            'total_outstanding': 42300,
+            'overdue_count': 3,
+            'total_paid_month': 210000,
+          },
+        ]);
+      case 'list/Invoice':
+        if (req.url.queryParameters['filter.from_date'] != null) {
+          return _ok([
+            {'id': 1, 'total': 1200, 'status': 'paid'},
+            {'id': 2, 'total': 300, 'status': 'draft'},
+          ], total: 2);
+        }
+        return _ok([
+          {
+            'id': 9,
+            'number': 'INV-0411',
+            'client_name': 'Anbu Stationery',
+            'total': 12980,
+            'amount_due': 12980,
+            'status': 'sent',
+            'issue_date': '2026-12-15',
+          },
+        ], total: 1);
+      case 'all/Product':
+        return _ok([
+          {
+            'id': 11,
+            'name': 'Ponni rice 5 kg',
+            'barcode': '8901234567890',
+            'price': 420,
+            'gst_rate': 5,
+            'price_includes_tax': 1,
+            'unit': 'Bag',
+          },
+          {
+            'id': 12,
+            'name': 'Groundnut oil 1 L',
+            'price': 210,
+            'gst_rate': 5,
+            'price_includes_tax': 1,
+            'unit': 'Nos',
+          },
+        ]);
+      case 'task/Inventory/overview':
+        return _ok({
+          'defaultId': 3,
+          'locations': [
+            {'id': 3},
+          ],
+        });
+      case 'item/Business':
+        return _ok({'name': 'Sri Murugan Stores', 'upi_id': 'murugan@okbank'});
+      case 'invoice/77/serial-data':
+        return _ok({
+          'bytes': base64Encode([0x1B, 0x40, 0x48, 0x69, 0x0A]),
+        });
+      case 'task/Invoice/checkout':
+        checkoutBody = jsonDecode(req.body) as Map<String, dynamic>;
+        checkouts.add(checkoutBody!);
+        return _ok({
+          'invoice_id': 77,
+          'number': 'INV-0412',
+          'total': 630,
+          'status': 'paid',
+        });
+    }
+    return http.Response(
+      jsonEncode({'success': false, 'message': 'Not found: $path'}),
+      404,
+    );
+  }
+}
