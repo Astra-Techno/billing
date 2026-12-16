@@ -6,6 +6,7 @@ import '../core/api.dart';
 import '../core/events.dart';
 import '../main.dart';
 import '../theme.dart';
+import 'office/invoice_form_screen.dart';
 import '../widgets/common.dart';
 import 'bill_detail_screen.dart';
 import '../core/strings.dart';
@@ -132,7 +133,17 @@ class _BillsScreenState extends State<BillsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(t('Bills'))),
+      appBar: AppBar(
+        title: Text(t('Bills')),
+        actions: [
+          TextButton.icon(
+            key: const Key('new-invoice'),
+            onPressed: () => openInvoiceForm(context),
+            icon: const Icon(Icons.post_add_rounded),
+            label: Text(t('New invoice')),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(

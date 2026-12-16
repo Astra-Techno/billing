@@ -8,6 +8,8 @@ import '../core/share_bill.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/form_bits.dart';
+import 'office/invoice_form_screen.dart';
 import 'payment_sheet.dart';
 import 'printer_screen.dart';
 import '../core/strings.dart';
@@ -121,6 +123,106 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
     }
   }
 
+  Future<void> _edit() async {
+    final saved = await openInvoiceForm(
+      context,
+      id: widget.id,
+      mode: InvoiceFormMode.edit,
+    );
+    if (saved == true) {
+      await _load();
+      if (mounted) showMessage(context, t('Bill updated'));
+    }
+  }
+
+  Future<void> _duplicate() async {
+    final nav = Navigator.of(context);
+    setState(() => _acting = true);
+    final data = await runTask(context, 'Invoice', 'duplicate', {
+      'id': widget.id,
+    });
+    if (mounted) setState(() => _acting = false);
+    final id = int.tryParse('${data?['invoice_id'] ?? ''}');
+    if (data == null || id == null || !mounted) return;
+    notifyBillsChanged();
+    showMessage(context, t('Copied as a new draft bill'));
+    nav.pushReplacement(
+      MaterialPageRoute(builder: (_) => BillDetailScreen(id: id)),
+    );
+  }
+
+  Future<void> _cancel() async {
+    final ok = await confirm(
+      context,
+      title: t('Cancel this bill?'),
+      body: t(
+        'The bill stays in your records as cancelled, and its items go '
+        'back into stock. This cannot be undone.',
+      ),
+      action: t('Cancel bill'),
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _acting = true);
+    final data = await runTask(context, 'Invoice', 'cancel', {'id': widget.id});
+    if (mounted) setState(() => _acting = false);
+    if (data == null || !mounted) return;
+    notifyBillsChanged();
+    await _load();
+    if (mounted) showMessage(context, t('Bill cancelled'));
+  }
+
+  Future<void> _delete() async {
+    final ok = await confirm(
+      context,
+      title: t('Delete this bill?'),
+      body: t(
+        'The bill and its payments are removed for good. This cannot be '
+        'undone.',
+      ),
+      action: t('Delete'),
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    final nav = Navigator.of(context);
+    setState(() => _acting = true);
+    final data = await runTask(context, 'Invoice', 'delete', {'id': widget.id});
+    if (mounted) setState(() => _acting = false);
+    if (data == null || !mounted) return;
+    notifyBillsChanged();
+    showMessage(context, t('Bill deleted'));
+    nav.pop();
+  }
+
+  Widget _menu(Map<String, dynamic> bill) {
+    final status = '${bill['status'] ?? ''}';
+    return PopupMenuButton<String>(
+      key: const Key('bill-menu'),
+      enabled: !_acting,
+      onSelected: (v) => switch (v) {
+        'edit' => _edit(),
+        'copy' => _duplicate(),
+        'cancel' => _cancel(),
+        'delete' => _delete(),
+        _ => null,
+      },
+      itemBuilder: (_) => [
+        if (status != 'cancelled')
+          PopupMenuItem(value: 'edit', child: Text(t('Edit bill'))),
+        PopupMenuItem(value: 'copy', child: Text(t('Copy as new bill'))),
+        if (status != 'cancelled' && status != 'paid' && status != 'draft')
+          PopupMenuItem(value: 'cancel', child: Text(t('Cancel bill'))),
+        PopupMenuItem(
+          value: 'delete',
+          child: Text(
+            t('Delete'),
+            style: const TextStyle(color: AppColors.danger),
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _pay() async {
     final saved = await showRecordPayment(context, _bill!);
     if (saved == true) {
@@ -137,6 +239,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
         title: Text(
           bill == null ? t('Bill') : '${bill['number'] ?? t('Draft bill')}',
         ),
+        actions: [if (bill != null) _menu(bill)],
       ),
       body: bill == null
           ? (_error != null
