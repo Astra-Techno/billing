@@ -1,0 +1,82 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/strings.dart';
+import '../../theme.dart';
+import 'products_screen.dart';
+import 'stock_screen.dart';
+
+/// One way into an office page from More.
+class OfficeLink {
+  const OfficeLink(this.key, this.icon, this.title, this.subtitle, this.open);
+
+  final String key;
+  final IconData icon;
+  final String Function() title;
+  final String Function() subtitle;
+  final Widget Function() open;
+}
+
+/// Groups of office pages, as the web app's side menu has them.
+List<(String Function(), List<OfficeLink>)> officeGroups() => [
+  (
+    () => t('Items and stock'),
+    [
+      OfficeLink(
+        'office-products',
+        Icons.inventory_2_outlined,
+        () => t('Items and prices'),
+        () => t('Add items, change prices, GST and barcodes'),
+        () => const ProductsScreen(),
+      ),
+      OfficeLink(
+        'office-stock',
+        Icons.warehouse_outlined,
+        () => t('Stock'),
+        () => t('Counts, low stock and moving stock between places'),
+        () => const StockScreen(),
+      ),
+    ],
+  ),
+];
+
+/// The office pages on More, one card per group.
+class OfficeMenu extends StatelessWidget {
+  const OfficeMenu({super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (title, links) in officeGroups()) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+          child: Text(
+            title(),
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Card(
+          child: Column(
+            children: [
+              for (final l in links)
+                ListTile(
+                  key: Key(l.key),
+                  leading: Icon(l.icon, color: AppColors.primary),
+                  title: Text(l.title()),
+                  subtitle: Text(l.subtitle()),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () =>
+                      Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => l.open())),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+      ],
+    ],
+  );
+}
