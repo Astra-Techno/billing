@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { statusBadge, statusLabel, invoiceTypeLabel, calcLine, calcInvoice } from './invoice'
+import { statusBadge, statusLabel, invoiceTypeLabel, calcLine, calcInvoice, daysLate, invoiceStanding } from './invoice'
 
 describe('statusBadge()', () => {
   it('maps draft to badge-gray', () => {
@@ -30,7 +30,7 @@ describe('statusLabel()', () => {
   it('returns human-readable labels', () => {
     expect(statusLabel('draft')).toBe('Draft')
     expect(statusLabel('sent')).toBe('Sent')
-    expect(statusLabel('partial')).toBe('Partial')
+    expect(statusLabel('partial')).toBe('Part paid')
     expect(statusLabel('paid')).toBe('Paid')
     expect(statusLabel('overdue')).toBe('Overdue')
     expect(statusLabel('cancelled')).toBe('Cancelled')
@@ -196,5 +196,37 @@ describe('rounding matches the saved invoice', () => {
     const line = calcLine({ quantity: 1, unit_price: 2.5, gst_rate: 18 }, 'intra')
     expect(line.cgst).toBe(0.23)
     expect(line.sgst).toBe(0.23)
+  })
+})
+
+describe('daysLate()', () => {
+  const now = new Date(2026, 11, 16, 15, 30)
+  it('counts whole days past the due date', () => {
+    expect(daysLate('2026-12-11', now)).toBe(5)
+    expect(daysLate('2026-12-15', now)).toBe(1)
+  })
+  it('is 0 on or before the due date, or with no date', () => {
+    expect(daysLate('2026-12-16', now)).toBe(0)
+    expect(daysLate('2026-12-20', now)).toBe(0)
+    expect(daysLate(null, now)).toBe(0)
+    expect(daysLate('not a date', now)).toBe(0)
+  })
+})
+
+describe('invoiceStanding()', () => {
+  const now = new Date(2026, 11, 16, 9, 0)
+  it('says how late an unpaid invoice is', () => {
+    expect(invoiceStanding({ status: 'overdue', amount_due: 500, due_date: '2026-12-11' }, now)).toEqual({ text: '5 days late', badge: 'badge-red' })
+    expect(invoiceStanding({ status: 'partial', amount_due: 500, due_date: '2026-12-15' }, now)).toEqual({ text: '1 day late', badge: 'badge-red' })
+  })
+  it('says when an unpaid invoice is due', () => {
+    expect(invoiceStanding({ status: 'sent', amount_due: 500, due_date: '2026-12-16' }, now).text).toBe('Due today')
+    expect(invoiceStanding({ status: 'sent', amount_due: 500, due_date: '2026-12-17' }, now).text).toBe('Due tomorrow')
+    expect(invoiceStanding({ status: 'sent', amount_due: 500, due_date: '2026-12-26' }, now).text).toBe('Due in 10 days')
+  })
+  it('uses plain labels for paid, draft and cancelled', () => {
+    expect(invoiceStanding({ status: 'paid', amount_due: 0 }, now).text).toBe('Paid')
+    expect(invoiceStanding({ status: 'draft', amount_due: 500, due_date: '2026-12-01' }, now).text).toBe('Draft')
+    expect(invoiceStanding({ status: 'cancelled' }, now).text).toBe('Cancelled')
   })
 })
