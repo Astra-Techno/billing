@@ -4,6 +4,12 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      // Text only: gray-400 text (#9ca3af, about 2.5:1 on white) was used for
+      // hundreds of labels. Make it gray-500 (#6b7280, 4.8:1). Borders and
+      // backgrounds keep the normal gray-400.
+      textColor: {
+        gray: { 400: '#6b7280' },
+      },
       colors: {
         primary: {
           50:  '#eef2ff',

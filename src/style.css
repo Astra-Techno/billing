@@ -96,7 +96,7 @@
   }
   .page-subtitle { @apply text-sm text-google-muted font-medium mt-0.5; }
   .section-title {
-    @apply text-[10px] font-bold text-google-muted uppercase tracking-[0.1em] mb-2;
+    @apply text-xs font-bold text-google-muted uppercase tracking-[0.1em] mb-2;
   }
   .display-amount {
     @apply font-display text-[30px] font-bold tabular-nums tracking-tight text-ink;
@@ -199,13 +199,13 @@
     @apply shrink-0 flex gap-3 px-4 py-3 border-t border-google-border bg-white safe-area-pb;
   }
   .items-grid-header {
-    @apply hidden lg:grid grid-cols-12 gap-2 px-3 py-2 text-[10px] font-bold text-google-muted uppercase tracking-wider bg-surface-dim rounded-t-lg border border-google-border border-b-0;
+    @apply hidden lg:grid grid-cols-12 gap-2 px-3 py-2 text-xs font-bold text-google-muted uppercase tracking-wider bg-surface-dim rounded-t-lg border border-google-border border-b-0;
   }
   .item-row-desktop {
     @apply lg:grid lg:grid-cols-12 lg:gap-2 lg:items-end lg:px-3 lg:py-2.5 border-b border-google-divider last:border-0;
   }
   .invoice-items-header {
-    @apply hidden lg:grid gap-2 px-4 py-2 text-[10px] font-bold text-google-muted uppercase tracking-wider bg-surface-dim border-b border-google-border;
+    @apply hidden lg:grid gap-2 px-4 py-2 text-xs font-bold text-google-muted uppercase tracking-wider bg-surface-dim border-b border-google-border;
     grid-template-columns: 1.8fr 2fr 90px 90px 130px 90px 120px 36px;
   }
   .invoice-items-row {
@@ -387,7 +387,7 @@
   .fi { @apply relative; }
   .fi input, .fi select { @apply w-full pt-5 pb-1.5 px-3 border border-google-border rounded-xl text-sm font-semibold text-gray-800 outline-none transition appearance-none bg-white; }
   .fi input:focus, .fi select:focus { @apply border-primary-400 ring-2 ring-primary-100; }
-  .fi label { @apply absolute left-3 top-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-wide pointer-events-none; }
+  .fi label { @apply absolute left-3 top-1.5 text-xs font-bold text-gray-400 uppercase tracking-wide pointer-events-none; }
 
   /* Client */
   .client-chip  { @apply flex items-center gap-3 p-3 rounded-xl bg-primary-50 border border-primary-100; }
@@ -512,5 +512,27 @@ html.wv-android .app-shell {
   }
   .auth-form-panel {
     background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  }
+}
+
+/* ── Readable text ───────────────────────────────────────────────
+   Many screens use 9–11px text and light grey (gray-400, #9ca3af,
+   about 2.5:1 on white). These rules lift the floor in one place
+   instead of editing hundreds of class lists. */
+
+/* Nothing smaller than 12px on screen (printed bills keep their own sizes) */
+@media screen {
+  .text-\[8px\], .text-\[9px\], .text-\[10px\] { font-size: 12px; }
+}
+
+/* Light grey text: see textColor.gray in tailwind.config.js */
+input::placeholder, textarea::placeholder { color: #6b7280; }
+
+@media screen and (max-width: 1023px) {
+  /* Phones: 11px becomes 12px too */
+  .text-\[11px\] { font-size: 12px; }
+  /* 16px inputs so iPhones don't zoom in when a field gets focus */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea {
+    font-size: 16px !important;
   }
 }
