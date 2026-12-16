@@ -17,12 +17,44 @@ export function statusLabel(status) {
   const map = {
     draft:     'Draft',
     sent:      'Sent',
-    partial:   'Partial',
+    partial:   'Part paid',
     paid:      'Paid',
     overdue:   'Overdue',
     cancelled: 'Cancelled',
   }
   return map[status] || status
+}
+
+// Whole days an unpaid invoice is past its due date (0 when not late)
+export function daysLate(dueDate, now = new Date()) {
+  if (!dueDate) return 0
+  const due = new Date(String(dueDate).slice(0, 10) + 'T00:00:00')
+  if (isNaN(due)) return 0
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const days = Math.floor((start - due) / 86400000)
+  return days > 0 ? days : 0
+}
+
+// One short line about where an invoice stands, for lists:
+// "5 days late", "Due in 3 days", "Due today", "Paid", "Draft", "Cancelled"
+export function invoiceStanding(inv, now = new Date()) {
+  const status = inv?.status
+  if (status === 'paid')      return { text: 'Paid', badge: 'badge-green' }
+  if (status === 'cancelled') return { text: 'Cancelled', badge: 'badge-gray' }
+  if (status === 'draft')     return { text: 'Draft', badge: 'badge-gray' }
+  const due = parseFloat(inv?.amount_due || 0)
+  if (due <= 0)               return { text: statusLabel(status), badge: statusBadge(status) }
+  const late = daysLate(inv?.due_date, now)
+  if (late > 0) return { text: late === 1 ? '1 day late' : `${late} days late`, badge: 'badge-red' }
+  if (status === 'overdue') return { text: 'Overdue', badge: 'badge-red' }
+  const dueDay = inv?.due_date ? new Date(String(inv.due_date).slice(0, 10) + 'T00:00:00') : null
+  if (dueDay && !isNaN(dueDay)) {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const left = Math.round((dueDay - start) / 86400000)
+    if (left === 0) return { text: 'Due today', badge: 'badge-yellow' }
+    if (left > 0 && left <= 30) return { text: left === 1 ? 'Due tomorrow' : `Due in ${left} days`, badge: status === 'partial' ? 'badge-yellow' : 'badge-blue' }
+  }
+  return { text: statusLabel(status), badge: statusBadge(status) }
 }
 
 export function invoiceTypeLabel(type) {

@@ -231,7 +231,7 @@ const avatarColor  = name => avatarColors[(name?.charCodeAt(0) || 0) % avatarCol
                                   'text-red-600 bg-red-50 border-red-100': q.status === 'declined',
                                   'text-amber-600 bg-amber-50 border-amber-100': q.status === 'expired',
                               }">
-                            {{ statusLabel(q.status).toUpperCase() }}
+                            {{ statusLabel(q.status) }}
                         </span>
                     </div>
                 </div>
