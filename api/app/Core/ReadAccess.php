@@ -69,6 +69,9 @@ class ReadAccess
         'DeliveryChallan.list'    => ['delivery_challans', 'invoices'],
         'DeliveryChallan.entity'  => ['delivery_challans', 'invoices'],
         'DeliveryChallan.items'   => ['delivery_challans', 'invoices'],
+        'CreditNote.list'         => ['credit_notes', 'invoices'],
+        'CreditNote.entity'       => ['credit_notes', 'invoices'],
+        'CreditNote.items'        => ['credit_notes', 'invoices'],
 
         'PurchaseOrder.list'      => ['purchase_orders', 'purchases'],
         'PurchaseOrder.entity'    => ['purchase_orders', 'purchases'],

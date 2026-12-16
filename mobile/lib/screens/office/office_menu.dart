@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/strings.dart';
 import '../../theme.dart';
+import 'challans.dart';
+import 'credit_notes.dart';
 import 'products_screen.dart';
+import 'quotes.dart';
 import 'stock_screen.dart';
 
 /// One way into an office page from More.
@@ -18,6 +21,32 @@ class OfficeLink {
 
 /// Groups of office pages, as the web app's side menu has them.
 List<(String Function(), List<OfficeLink>)> officeGroups() => [
+  (
+    () => t('Sales documents'),
+    [
+      OfficeLink(
+        'office-quotes',
+        Icons.request_quote_outlined,
+        () => t('Quotes'),
+        () => t('Quotes and proforma invoices, then bill them'),
+        () => const QuotesScreen(),
+      ),
+      OfficeLink(
+        'office-credit-notes',
+        Icons.assignment_return_outlined,
+        () => t('Credit notes'),
+        () => t('Returns and money taken off a bill'),
+        () => const CreditNotesScreen(),
+      ),
+      OfficeLink(
+        'office-challans',
+        Icons.local_shipping_outlined,
+        () => t('Delivery challans'),
+        () => t('Goods sent out before the bill'),
+        () => const ChallansScreen(),
+      ),
+    ],
+  ),
   (
     () => t('Items and stock'),
     [

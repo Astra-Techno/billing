@@ -50,6 +50,15 @@ class ReadAccessTest extends TestCase
         $this->assertSame(['IndianState.all'], ReadAccess::PUBLIC);
     }
 
+    public function test_credit_note_reads_follow_credit_note_permission(): void
+    {
+        foreach (['CreditNote.list', 'CreditNote.entity', 'CreditNote.items'] as $read) {
+            $this->assertTrue(ReadAccess::allows($read, 'owner', null));
+            $this->assertTrue(ReadAccess::allows($read, 'staff', ['credit_notes']));
+            $this->assertFalse(ReadAccess::allows($read, 'staff', ['expenses']));
+        }
+    }
+
     public function test_secret_columns_are_removed(): void
     {
         $rows = SqlController::redact([

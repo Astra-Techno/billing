@@ -9,6 +9,7 @@ import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/form_bits.dart';
+import 'office/credit_notes.dart';
 import 'office/invoice_form_screen.dart';
 import 'payment_sheet.dart';
 import 'printer_screen.dart';
@@ -194,6 +195,11 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
     nav.pop();
   }
 
+  Future<void> _credit() async {
+    await openCreditNoteForm(context, widget.id);
+    if (mounted) await _load();
+  }
+
   Widget _menu(Map<String, dynamic> bill) {
     final status = '${bill['status'] ?? ''}';
     return PopupMenuButton<String>(
@@ -203,6 +209,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
         'edit' => _edit(),
         'copy' => _duplicate(),
         'cancel' => _cancel(),
+        'credit' => _credit(),
         'delete' => _delete(),
         _ => null,
       },
@@ -210,6 +217,8 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
         if (status != 'cancelled')
           PopupMenuItem(value: 'edit', child: Text(t('Edit bill'))),
         PopupMenuItem(value: 'copy', child: Text(t('Copy as new bill'))),
+        if (status != 'cancelled' && status != 'draft')
+          PopupMenuItem(value: 'credit', child: Text(t('Make credit note'))),
         if (status != 'cancelled' && status != 'paid' && status != 'draft')
           PopupMenuItem(value: 'cancel', child: Text(t('Cancel bill'))),
         PopupMenuItem(
