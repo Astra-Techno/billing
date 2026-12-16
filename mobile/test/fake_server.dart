@@ -46,6 +46,9 @@ class FakeServer {
 
   String serverTime = '2026-12-16 10:00:00';
 
+  /// The cashier's open phone shift, as task/CashierShift/current sends it.
+  Map<String, dynamic>? openShift;
+
   /// Sign-ins listed by task/Auth/sessions; endSession removes one.
   final sessions = <Map<String, dynamic>>[
     {
@@ -196,6 +199,39 @@ class FakeServer {
         return _ok({
           'bytes': base64Encode([0x1B, 0x40, 0x48, 0x69, 0x0A]),
         });
+      case 'task/CashierShift/current':
+        if (oldServer) return _ok({'required': false, 'shift': null});
+        return _ok({'required': false, 'phone': true, 'shift': openShift});
+      case 'task/CashierShift/open':
+        final b = jsonDecode(req.body) as Map<String, dynamic>;
+        openShift ??= {
+          'id': 41,
+          'source': 'phone',
+          'opened_at': '2026-12-16 09:30:00',
+          'opening_cash': b['opening_cash'],
+          'invoice_count': 0,
+          'cash_sales': 0,
+          'upi_sales': 0,
+          'card_sales': 0,
+          'other_sales': 0,
+          'expected_cash': b['opening_cash'],
+        };
+        return _ok({'required': false, 'phone': true, 'shift': openShift});
+      case 'task/CashierShift/close':
+        final b = jsonDecode(req.body) as Map<String, dynamic>;
+        final s = openShift;
+        if (s == null) return _notFound();
+        openShift = null;
+        final counted = (b['counted_cash'] as num).toDouble();
+        final expected = (s['expected_cash'] as num).toDouble();
+        return _ok({
+          'shift': {
+            ...s,
+            'status': 'closed',
+            'counted_cash': counted,
+            'cash_variance': counted - expected,
+          },
+        });
       case 'task/Auth/sessions':
         if (oldServer) return _notFound();
         return _ok(sessions);
@@ -208,6 +244,14 @@ class FakeServer {
       case 'task/Invoice/checkout':
         checkoutBody = jsonDecode(req.body) as Map<String, dynamic>;
         checkouts.add(checkoutBody!);
+        final s = openShift;
+        if (s != null && checkoutBody!['shift_id'] == s['id']) {
+          s['invoice_count'] = (s['invoice_count'] as num) + 1;
+          if (checkoutBody!['method'] == 'cash') {
+            s['cash_sales'] = (s['cash_sales'] as num) + 630;
+            s['expected_cash'] = (s['expected_cash'] as num) + 630;
+          }
+        }
         return _ok({
           'invoice_id': 77,
           'number': 'INV-0412',

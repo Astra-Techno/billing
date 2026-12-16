@@ -48,6 +48,9 @@ class Payment extends Task
 
         // Create payment record
         $shiftId = null;
+        if (!Auth::deviceId() && !empty($input['shift_id'])) {
+            $shiftId = CashierShift::openPhoneShiftId($businessId, $this->userId(), $input['shift_id']);
+        }
         if (Auth::deviceId()) {
             $shift = DB::selectOne("SELECT id FROM cashier_shifts WHERE business_id=? AND device_id=? AND cashier_user_id=? AND status='open' LIMIT 1", [$businessId,Auth::deviceId(),$this->userId()]);
             if (!$shift) $this->fail('Open your cashier shift before recording payment.', 409);
@@ -58,7 +61,7 @@ class Payment extends Task
             'counter_id'   => Auth::counterId(),
             'device_id'    => Auth::deviceId(),
             'shift_id'     => $shiftId,
-            'cashier_user_id'=> Auth::deviceId() ? $this->userId() : null,
+            'cashier_user_id'=> (Auth::deviceId() || $shiftId) ? $this->userId() : null,
             'invoice_id'   => (int)$input['invoice_id'],
             'client_id'    => $invoice->client_id,
             'recorded_by'  => $this->userId(),

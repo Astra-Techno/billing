@@ -50,9 +50,6 @@ Needs Flutter 3.50 or newer. Release signing and the Play Store listing come in 
 
 ## Not yet done
 
-- **Cashier shifts (open and close the till)** are left out. The server only allows shifts from a paired
-  Counter PC (`CashierShift` needs a device and counter id from counter pairing), so a phone can't open one
-  without a backend change. See the gaps below.
 - Not checked on a real phone yet: the APK build, the Bluetooth printer and the camera. The tests run the
   screens against fakes, and the Kotlin channel was compiled against the Android and Flutter libraries.
 
@@ -64,6 +61,7 @@ Needs Flutter 3.50 or newer. Release signing and the Play Store listing come in 
 | `device_name` on `POST /login`, `task/Auth/sessions`, `task/Auth/endSession` | Each sign-in carries the phone's maker and model. More > Signed-in devices lists them and signs out an old or lost phone. Sign-ins with no name show as "Web browser". |
 | `list/Dashboard:today?filter.date=` and `filter.unpaid=1` on `list/Invoice` | Home gets today's sales as one small answer for the phone's own date, instead of downloading up to 1,000 of today's bills. "To collect" opens one Unpaid list of sent, part paid and overdue bills. On an older server the phone falls back to the old way. |
 | `list/Product:changes` (pages of up to 1,000, `filter.since`) | New bill fetches every item once, in pages of 500, then only items whose details or stock changed since the last visit. Switched-off items come back as inactive so the phone drops them. Pull to refresh, or a day since the last full load, fetches everything again (this also picks up tax rate changes). Leaves out the purchase price. |
+| `task/CashierShift/current`, `open`, `close` with `source: phone`, `shift_id` on checkout and payments, migration `042_phone_cashier_shifts.sql` | More > Cashier shift opens a shift with the cash in the drawer, shows bills, cash, UPI and card in it, and closes it with the cash counted (short, over or matching). Phone shifts have no counter or device and are optional. While one is open, each sale carries its id, including sales kept on the phone; the server only counts it while that shift is open and belongs to the cashier. Closing warns about sales still waiting on the phone. Counter PC shifts work as before, and the shift history on the web lists phone shifts as "Phone". |
 
 ## API gaps still open
 
