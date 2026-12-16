@@ -5,6 +5,8 @@ import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'business_picker.dart';
+import 'printer_screen.dart';
+import 'waiting_bills_screen.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
@@ -18,11 +20,18 @@ class MoreScreen extends StatelessWidget {
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final session = SessionScope.read(context);
+    final waiting = session.offline.bills.length;
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Sign out of AI Billing?'),
-        content: const Text('Bills already saved stay on the server.'),
+        content: Text(
+          waiting == 0
+              ? 'Bills already saved stay on the server.'
+              : '$waiting ${waiting == 1 ? 'sale is' : 'sales are'} still on this phone, '
+                    'waiting for internet. They stay here and send the next time '
+                    'someone signs in to this shop on this phone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -94,11 +103,44 @@ class MoreScreen extends StatelessWidget {
                     mode: LaunchMode.externalApplication,
                   ),
                 ),
-                const ListTile(
-                  leading: Icon(Icons.print_outlined, color: AppColors.muted),
-                  title: Text('Bluetooth printer'),
-                  subtitle: Text('Coming in the next update'),
-                  enabled: false,
+                ListenableBuilder(
+                  listenable: session.printer,
+                  builder: (context, _) => ListTile(
+                    leading: const Icon(
+                      Icons.print_outlined,
+                      color: AppColors.primary,
+                    ),
+                    title: const Text('Bluetooth printer'),
+                    subtitle: Text(
+                      session.printer.printer?.name ?? 'Not set up yet',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const PrinterScreen()),
+                    ),
+                  ),
+                ),
+                ListenableBuilder(
+                  listenable: session.offline,
+                  builder: (context, _) {
+                    final n = session.offline.bills.length;
+                    return ListTile(
+                      leading: const Icon(
+                        Icons.cloud_upload_outlined,
+                        color: AppColors.primary,
+                      ),
+                      title: const Text('Sales saved on this phone'),
+                      subtitle: Text(
+                        n == 0 ? 'All sent' : '$n waiting for internet',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const WaitingBillsScreen(),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

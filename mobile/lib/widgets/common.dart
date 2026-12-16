@@ -210,3 +210,29 @@ void showMessage(BuildContext context, String text, {bool error = false}) {
       ),
     );
 }
+
+/// A calm note that the phone is working without internet.
+class OfflineNote extends StatelessWidget {
+  const OfflineNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    decoration: BoxDecoration(
+      color: AppColors.warnSoft,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.cloud_off_rounded, color: AppColors.warn, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(text, style: const TextStyle(color: AppColors.warn)),
+        ),
+      ],
+    ),
+  );
+}

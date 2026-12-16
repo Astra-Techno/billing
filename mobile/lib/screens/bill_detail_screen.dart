@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../core/api.dart';
 import '../core/events.dart';
 import '../core/format.dart';
+import '../core/printer.dart';
 import '../core/share_bill.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'payment_sheet.dart';
+import 'printer_screen.dart';
 
 class BillDetailScreen extends StatefulWidget {
   const BillDetailScreen({super.key, required this.id});
@@ -67,6 +69,28 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
       notifyBillsChanged();
       await _load();
       if (mounted) showMessage(context, 'Bill marked as sent');
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message, error: true);
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
+  }
+
+  Future<void> _print() async {
+    final session = SessionScope.read(context);
+    if (session.printer.printer == null) {
+      await Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const PrinterScreen()));
+      if (!mounted || session.printer.printer == null) return;
+    }
+    setState(() => _acting = true);
+    try {
+      await session.printer.printInvoice(session.api, widget.id);
+      if (mounted) {
+        showMessage(context, 'Sent to ${session.printer.printer!.name}');
+      }
+    } on PrinterException catch (e) {
+      if (mounted) showMessage(context, e.message, error: true);
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message, error: true);
     } finally {
@@ -268,28 +292,57 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
         ),
         child: Row(
           children: [
-            Expanded(
-              child: OutlinedButton.icon(
+            if (status == 'draft' || canPay) ...[
+              // A main action needs the room, so Share and Print become icons.
+              IconButton.outlined(
+                tooltip: 'Share',
+                style: IconButton.styleFrom(
+                  fixedSize: const Size(52, 52),
+                  side: const BorderSide(color: AppColors.line),
+                ),
                 onPressed: _acting ? null : _share,
                 icon: const Icon(Icons.share_rounded),
-                label: const Text('Share'),
               ),
-            ),
-            const SizedBox(width: 10),
-            if (status == 'draft')
+              const SizedBox(width: 8),
+              IconButton.outlined(
+                tooltip: 'Print',
+                style: IconButton.styleFrom(
+                  fixedSize: const Size(52, 52),
+                  side: const BorderSide(color: AppColors.line),
+                ),
+                onPressed: _acting ? null : _print,
+                icon: const Icon(Icons.print_outlined),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
-                  onPressed: _acting ? null : _markSent,
-                  child: const Text('Mark sent'),
-                ),
-              )
-            else if (canPay)
-              Expanded(
-                child: FilledButton(
-                  onPressed: _acting ? null : _pay,
-                  child: const Text('Record payment'),
+                  onPressed: _acting
+                      ? null
+                      : status == 'draft'
+                      ? _markSent
+                      : _pay,
+                  child: Text(
+                    status == 'draft' ? 'Mark sent' : 'Record payment',
+                  ),
                 ),
               ),
+            ] else ...[
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _acting ? null : _share,
+                  icon: const Icon(Icons.share_rounded),
+                  label: const Text('Share'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _acting ? null : _print,
+                  icon: const Icon(Icons.print_outlined),
+                  label: const Text('Print'),
+                ),
+              ),
+            ],
           ],
         ),
       ),

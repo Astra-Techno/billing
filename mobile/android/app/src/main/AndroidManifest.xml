@@ -1,6 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Talks to the billing server. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Bluetooth bill printers. Android 11 and older grant these at install. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+    <!-- Android 12+: "Nearby devices", asked the first time you look for a printer. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <!-- Printing and scanning are extras: phones without them can still bill. -->
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="AI Billing"
         android:name="${applicationName}"
