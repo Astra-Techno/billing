@@ -59,11 +59,22 @@ flutter test           # unit tests plus flow tests (sale, offline sale, scannin
 flutter build apk --release
 ```
 
-Needs Flutter 3.50 or newer. Release signing and the Play Store listing come in Phase 3.
+Needs Flutter 3.50 or newer.
+
+## Release
+
+`store/RELEASE.md` walks through a Play Store release on the owner's personal Play account: the
+package name it keeps (`in.astratechno.ai_billing`), what a personal account shows and its 12-tester, 14-day
+closed test before production, making the upload key, building the app bundle and what to test
+on a real phone first. Release builds are signed with the key named in `android/key.properties`
+(copy `android/key.properties.example`; it stays out of git) and fall back to debug keys with a
+warning when that file is missing. `store/` also holds drafts of the English and Tamil listing, the
+privacy policy, the Data safety answers and the 512 px store icon. The launcher icon is the white
+receipt on the app's blue, with an Android 8+ adaptive version and a themed-icon layer.
 
 ## Not yet done
 
-- Not checked on a real phone yet: the APK build, the Bluetooth printer, the camera and how Tamil looks in Android's font. The tests run the
+- Not checked on a real phone yet: the APK and app bundle builds (including R8 shrinking and the new icon), the Bluetooth printer, the camera and how Tamil looks in Android's font. The tests run the
   screens against fakes, and the Kotlin channel was compiled against the Android and Flutter libraries.
 
 ## Server changes made for the phone
