@@ -45,7 +45,7 @@ class Product extends Sql
         return (new Query('Product.list'))
             ->from('products p')
             ->left('tax_rates t ON t.id = p.tax_rate_id')
-            ->select('list',    'p.id, p.type, p.name, p.pos_category, p.hsn_sac, p.unit, p.price, p.price_includes_tax, p.discount_type, p.discount_value, p.sku, p.barcode, p.active, t.name AS tax_name, t.rate AS gst_rate')
+            ->select('list',    'p.id, p.type, p.name, p.pos_category, p.hsn_sac, p.unit, p.price, p.price_includes_tax, p.discount_type, p.discount_value, p.purchase_price, p.sku, p.barcode, p.active, t.name AS tax_name, t.rate AS gst_rate')
             ->select('total',   'COUNT(*) AS total')
             ->select('options', 'p.id, p.name, p.type, p.hsn_sac, p.unit, p.price, p.price_includes_tax, p.tax_rate_id, t.rate AS gst_rate, t.cgst_rate, t.sgst_rate, t.igst_rate')
             ->filter('p.business_id = {business_id}')

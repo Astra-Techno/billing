@@ -47,10 +47,11 @@ class LineItem {
   /// [buying] uses the purchase price instead of the selling price.
   factory LineItem.fromProduct(Map<String, dynamic> p, {bool buying = false}) {
     final gst = toNum(p['gst_rate']);
-    var price = toNum(
-      buying ? (p['purchase_price'] ?? p['price']) : p['price'],
-    );
-    if (!buying && toNum(p['price_includes_tax']) > 0 && gst > 0) {
+    final cost = toNum(p['purchase_price']);
+    final useCost = buying && cost > 0;
+    var price = useCost ? cost : toNum(p['price']);
+    // A purchase price is kept before tax; a selling price may include it.
+    if (!useCost && toNum(p['price_includes_tax']) > 0 && gst > 0) {
       price = (price / (1 + gst / 100) * 100).roundToDouble() / 100;
     }
     return LineItem(

@@ -509,7 +509,11 @@ class _ProductPickerState extends State<_ProductPicker> {
                         ].join(' · '),
                       ),
                       trailing: Text(
-                        inr(p['price']),
+                        inr(
+                          widget.buying && toNum(p['purchase_price']) > 0
+                              ? p['purchase_price']
+                              : p['price'],
+                        ),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     );

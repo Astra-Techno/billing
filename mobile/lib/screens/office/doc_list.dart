@@ -30,6 +30,10 @@ class DocStatus extends StatelessWidget {
       'refunded' => (t('Refunded'), AppColors.success, AppColors.successSoft),
       'delivered' => (t('Delivered'), AppColors.success, AppColors.successSoft),
       'cancelled' => (t('Cancelled'), AppColors.muted, grey),
+      'recorded' => (t('Unpaid'), AppColors.primary, AppColors.primarySoft),
+      'partial' => (t('Part paid'), AppColors.warn, AppColors.warnSoft),
+      'paid' => (t('Paid'), AppColors.success, AppColors.successSoft),
+      'received' => (t('Received'), AppColors.success, AppColors.successSoft),
       _ => (status, AppColors.muted, grey),
     };
   }
@@ -324,16 +328,18 @@ class DocHeader extends StatelessWidget {
   );
 }
 
-/// The customer field on a quote or challan form. These need a customer,
-/// so there is no walk-in choice.
+/// The customer field on a quote or challan form, or the supplier field on
+/// a purchase form. These need someone, so there is no walk-in choice.
 class CustomerField extends StatelessWidget {
   const CustomerField({
     super.key,
     required this.client,
     required this.onPicked,
     this.fieldKey = const Key('doc-customer'),
+    this.supplier = false,
   });
 
+  final bool supplier;
   final Map<String, dynamic>? client;
   final ValueChanged<Map<String, dynamic>> onPicked;
   final Key fieldKey;
@@ -344,17 +350,19 @@ class CustomerField extends StatelessWidget {
     borderRadius: BorderRadius.circular(16),
     onTap: () async {
       final pick = await Navigator.of(context).push<CustomerPick>(
-        MaterialPageRoute(builder: (_) => const CustomerPicker()),
+        MaterialPageRoute(builder: (_) => CustomerPicker(supplier: supplier)),
       );
       if (pick != null) onPicked(pick.client);
     },
     child: InputDecorator(
       decoration: InputDecoration(
-        labelText: t('Customer'),
+        labelText: supplier ? t('Supplier') : t('Customer'),
         suffixIcon: const Icon(Icons.chevron_right_rounded),
       ),
       child: Text(
-        client == null ? t('Pick a customer') : '${client!['name']}',
+        client == null
+            ? (supplier ? t('Pick a supplier') : t('Pick a customer'))
+            : '${client!['name']}',
         style: TextStyle(
           fontWeight: FontWeight.w600,
           color: client == null ? AppColors.muted : null,
