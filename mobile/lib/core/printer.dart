@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'api.dart';
 import 'local_store.dart';
+import 'strings.dart';
 
 class PrinterDevice {
   const PrinterDevice({required this.name, required this.address});
@@ -36,13 +37,16 @@ class PrinterException implements Exception {
   static PrinterException fromPlatform(PlatformException e) => PrinterException(
     e.code,
     switch (e.code) {
-      'off' => 'Bluetooth is off. Turn it on and try again.',
-      'permission' =>
+      'off' => t('Bluetooth is off. Turn it on and try again.'),
+      'permission' => t(
         'AI Billing needs the Nearby devices permission to reach the printer.',
-      'unsupported' => 'This phone has no Bluetooth.',
-      'connect' => 'Could not reach the printer. Check it is on, charged and near the phone.',
-      'write' => 'The printer stopped before the bill finished printing.',
-      _ => e.message ?? 'The printer did not respond.',
+      ),
+      'unsupported' => t('This phone has no Bluetooth.'),
+      'connect' => t(
+        'Could not reach the printer. Check it is on, charged and near the phone.',
+      ),
+      'write' => t('The printer stopped before the bill finished printing.'),
+      _ => e.message ?? t('The printer did not respond.'),
     },
   );
 }
@@ -73,7 +77,7 @@ class AndroidBluetoothPrinter implements PrinterPort {
     } on MissingPluginException {
       throw PrinterException(
         'unsupported',
-        'Printing works on Android phones.',
+        t('Printing works on Android phones.'),
       );
     }
   }
@@ -90,7 +94,7 @@ class AndroidBluetoothPrinter implements PrinterPort {
     } on MissingPluginException {
       throw PrinterException(
         'unsupported',
-        'Printing works on Android phones.',
+        t('Printing works on Android phones.'),
       );
     }
   }
@@ -149,7 +153,7 @@ class PrinterSettings extends ChangeNotifier {
     if (p == null) {
       throw PrinterException(
         'none',
-        'Choose your Bluetooth printer in More > Bluetooth printer first.',
+        t('Choose your Bluetooth printer in More > Bluetooth printer first.'),
       );
     }
     await port.send(p.address, bytes);
@@ -161,14 +165,14 @@ class PrinterSettings extends ChangeNotifier {
     if (printer == null) {
       throw PrinterException(
         'none',
-        'Choose your Bluetooth printer in More > Bluetooth printer first.',
+        t('Choose your Bluetooth printer in More > Bluetooth printer first.'),
       );
     }
     final body = await api.get('invoice/$invoiceId/serial-data');
     final data = body['data'];
     final b64 = data is Map ? data['bytes'] : null;
     if (b64 is! String || b64.isEmpty) {
-      throw PrinterException('other', 'The server sent an empty receipt.');
+      throw PrinterException('other', t('The server sent an empty receipt.'));
     }
     await printBytes(base64Decode(b64));
   }

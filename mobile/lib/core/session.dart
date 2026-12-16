@@ -11,6 +11,7 @@ import 'local_store.dart';
 import 'offline.dart';
 import 'printer.dart';
 import 'shift.dart';
+import 'strings.dart';
 
 /// The live billing server. A different one can be set on the sign-in screen.
 const defaultApiUrl = 'https://billing.cloudkart24.com/api';
@@ -24,7 +25,7 @@ class Business {
 
   factory Business.fromJson(Map<String, dynamic> j) => Business(
     id: int.tryParse('${j['id']}') ?? 0,
-    name: '${j['name'] ?? 'My shop'}',
+    name: '${j['name'] ?? t('My shop')}',
     role: j['role']?.toString(),
   );
 
@@ -92,7 +93,7 @@ class Session extends ChangeNotifier {
 
   String get firstName {
     final n = userName.trim();
-    return n.isEmpty ? 'there' : n.split(RegExp(r'\s+')).first;
+    return n.isEmpty ? '' : n.split(RegExp(r'\s+')).first;
   }
 
   static const _kToken = 'auth_token';
@@ -102,7 +103,9 @@ class Session extends ChangeNotifier {
   static const _kBusinesses = 'businesses';
 
   Future<void> restore() async {
+    await loadLanguage();
     final prefs = await SharedPreferences.getInstance();
+
     api.baseUrl = prefs.getString(_kUrl) ?? defaultApiUrl;
     api.token = await _secure.read(key: _kToken);
     api.businessId = prefs.getInt(_kBusiness);
@@ -142,7 +145,9 @@ class Session extends ChangeNotifier {
     });
     final data = body['data'];
     if (data is! Map<String, dynamic> || data['token'] == null) {
-      throw ApiException('Sign in did not return a session. Please try again.');
+      throw ApiException(
+        t('Sign in did not return a session. Please try again.'),
+      );
     }
     final user = data['user'] is Map<String, dynamic>
         ? data['user'] as Map<String, dynamic>

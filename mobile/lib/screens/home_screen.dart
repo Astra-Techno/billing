@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'bill_detail_screen.dart';
 import 'waiting_bills_screen.dart';
+import '../core/strings.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -124,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
-    final shop = session.business?.name ?? 'Your shop';
+    final shop = session.business?.name ?? t('Your shop');
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: _load,
@@ -140,7 +141,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${greeting()}, ${session.firstName}',
+                        [
+                          greeting(),
+                          if (session.firstName.isNotEmpty) session.firstName,
+                        ].join(', '),
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
@@ -154,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Refresh',
+                  tooltip: t('Refresh'),
                   onPressed: _load,
                   icon: const Icon(Icons.refresh_rounded),
                 ),
@@ -195,30 +199,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   _Action(
                     icon: Icons.add_rounded,
-                    label: 'New bill',
+                    label: t('New bill'),
                     onTap: widget.onNewBill,
                     primary: true,
                   ),
                   _Action(
                     icon: Icons.schedule_rounded,
-                    label: 'Overdue',
+                    label: t('Overdue'),
                     onTap: () => _openBills('overdue'),
                   ),
                   _Action(
                     icon: Icons.people_alt_outlined,
-                    label: 'Customers',
+                    label: t('Customers'),
                     onTap: () => widget.onOpenTab(2),
                   ),
                   _Action(
                     icon: Icons.edit_note_rounded,
-                    label: 'Drafts',
+                    label: t('Drafts'),
                     onTap: () => _openBills('draft'),
                   ),
                 ],
               ),
               SectionTitle(
-                'Recent bills',
-                action: 'See all',
+                t('Recent bills'),
+                action: t('See all'),
                 onAction: () => _openBills('all'),
               ),
               Card(
@@ -228,8 +232,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Center(child: CircularProgressIndicator()),
                       )
                     : _recent.isEmpty
-                    ? const EmptyNote(
-                        'No bills yet. Tap New bill to make your first one.',
+                    ? EmptyNote(
+                        t('No bills yet. Tap New bill to make your first one.'),
                       )
                     : Column(
                         children: [
@@ -302,7 +306,11 @@ class _WaitingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '$count ${count == 1 ? 'sale' : 'sales'} on this phone',
+                      plural(
+                        count,
+                        '{n} sale on this phone',
+                        '{n} sales on this phone',
+                      ),
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -310,8 +318,10 @@ class _WaitingCard extends StatelessWidget {
                     ),
                     Text(
                       failed
-                          ? 'One needs a look before it can be sent'
-                          : '${inr(total)} waiting for internet',
+                          ? t('One needs a look before it can be sent')
+                          : t('{amount} waiting for internet', {
+                              'amount': inr(total),
+                            }),
                       style: TextStyle(
                         color: failed ? AppColors.danger : AppColors.muted,
                       ),
@@ -321,7 +331,7 @@ class _WaitingCard extends StatelessWidget {
               ),
               TextButton(
                 onPressed: sending ? null : () => sendWaitingBills(context),
-                child: Text(sending ? 'Sending…' : 'Send now'),
+                child: Text(sending ? t('Sending…') : t('Send now')),
               ),
             ],
           ),
@@ -359,8 +369,8 @@ class _SalesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            "Today's sales",
+          Text(
+            t("Today's sales"),
             style: TextStyle(color: Color(0xFFDCE2FF), fontSize: 15),
           ),
           const SizedBox(height: 6),
@@ -374,7 +384,7 @@ class _SalesCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            loading ? ' ' : '$count ${count == 1 ? 'bill' : 'bills'} today',
+            loading ? ' ' : plural(count, '{n} bill today', '{n} bills today'),
             style: const TextStyle(color: Color(0xFFDCE2FF)),
           ),
           const SizedBox(height: 16),
@@ -394,7 +404,9 @@ class _SalesCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Collected this month: ${loading ? '…' : inr(month)}',
+                    t('Collected this month: {amount}', {
+                      'amount': loading ? '…' : inr(month),
+                    }),
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
@@ -449,7 +461,7 @@ class _CollectCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${inr(outstanding)} to collect',
+                      t('{amount} to collect', {'amount': inr(outstanding)}),
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
@@ -457,8 +469,12 @@ class _CollectCard extends StatelessWidget {
                     ),
                     Text(
                       overdue > 0
-                          ? '$overdue ${overdue == 1 ? 'bill is' : 'bills are'} overdue'
-                          : 'Nothing overdue',
+                          ? plural(
+                              overdue,
+                              '{n} bill is overdue',
+                              '{n} bills are overdue',
+                            )
+                          : t('Nothing overdue'),
                       style: TextStyle(
                         color: overdue > 0 ? AppColors.danger : AppColors.muted,
                       ),

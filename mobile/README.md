@@ -36,6 +36,19 @@ Camera scanning uses `mobile_scanner` (Google ML Kit) and asks for the camera th
 Kept sales and the saved item list belong to one server and shop. Signing out keeps them, so they can be sent
 after the same shop signs in again; the sign-out box warns when sales are still waiting.
 
+## Tamil
+
+More > Language switches the whole app between English and தமிழ் (Tamil), and the sign-in screen has the
+same switch at the top. The phone remembers the choice. Every open screen redraws in the new language
+without losing the bill being made. Dates and times use Tamil month names in Tamil.
+
+- The words are in `lib/l10n/tamil.dart`, keyed by the English text. They were written by the developer and
+  still need a check by a native speaker who works at a counter. Change only the text on the right.
+- New words go through `t('English text')` in the code (or `plural(...)` for "1 bill" and "3 bills"). A test
+  fails if any phrase on screen has no Tamil, or if a `{name}` is missing from the Tamil.
+- What leaves the phone stays in English for now: printed receipts (58 mm printers print Latin letters in
+  their text mode), the shared bill message and the WhatsApp payment reminder.
+
 ## Run it
 
 ```
@@ -50,7 +63,7 @@ Needs Flutter 3.50 or newer. Release signing and the Play Store listing come in 
 
 ## Not yet done
 
-- Not checked on a real phone yet: the APK build, the Bluetooth printer and the camera. The tests run the
+- Not checked on a real phone yet: the APK build, the Bluetooth printer, the camera and how Tamil looks in Android's font. The tests run the
   screens against fakes, and the Kotlin channel was compiled against the Android and Flutter libraries.
 
 ## Server changes made for the phone
@@ -67,9 +80,6 @@ Needs Flutter 3.50 or newer. Release signing and the Play Store listing come in 
 
 - No endpoint to register a phone for push notifications.
 - Uploads are base64 inside JSON, slow for camera photos.
-- No figure for today's sales, so Home adds up today's bills (up to 1,000) on the phone.
-- Cashier shifts only work for a paired Counter PC; a phone (or a phone paired as a counter) would need
-  `CashierShift` to accept the signed-in user without a device id.
 - Offline sales are checked against stock and prices only when they reach the server; there is no way to hold
   stock for a phone while it is offline.
 - Offline receipts can't show the final bill number or GST split, because both are made by the server at checkout.

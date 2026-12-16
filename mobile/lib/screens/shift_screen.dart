@@ -7,6 +7,7 @@ import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'waiting_bills_screen.dart';
+import '../core/strings.dart';
 
 /// Open a cashier shift with the cash in the drawer, see the sales in it,
 /// and close it with the cash counted.
@@ -66,7 +67,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
   Future<void> _open() async {
     final cash = _amount(_opening);
     if (cash == null) {
-      showMessage(context, 'Enter the cash as a number', error: true);
+      showMessage(context, t('Enter the cash as a number'), error: true);
       return;
     }
     final session = SessionScope.read(context);
@@ -74,7 +75,9 @@ class _ShiftScreenState extends State<ShiftScreen> {
     try {
       await session.shift.open(session.api, cash);
       _opening.clear();
-      if (mounted) showMessage(context, 'Shift open. Sales now count in it.');
+      if (mounted) {
+        showMessage(context, t('Shift open. Sales now count in it.'));
+      }
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message, error: true);
     } finally {
@@ -85,7 +88,11 @@ class _ShiftScreenState extends State<ShiftScreen> {
   Future<void> _close() async {
     final counted = _amount(_counted);
     if (counted == null) {
-      showMessage(context, 'Enter the cash counted as a number', error: true);
+      showMessage(
+        context,
+        t('Enter the cash counted as a number'),
+        error: true,
+      );
       return;
     }
     final session = SessionScope.read(context);
@@ -95,24 +102,24 @@ class _ShiftScreenState extends State<ShiftScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Close this shift?'),
+        title: Text(t('Close this shift?')),
         content: Text(
           [
-            'Expected in drawer: ${inr(expected)}',
-            'Counted: ${inr(counted)}',
+            t('Expected in drawer: {amount}', {'amount': inr(expected)}),
+            t('Counted: {amount}', {'amount': inr(counted)}),
             differenceText(diff),
             if (waiting > 0)
-              '\n$waiting ${waiting == 1 ? 'sale is' : 'sales are'} still on this phone and won\'t count in this shift.',
+              '\n${plural(waiting, '{n} sale is still on this phone and won\'t count in this shift.', '{n} sales are still on this phone and won\'t count in this shift.')}',
           ].join('\n'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(t('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Close shift'),
+            child: Text(t('Close shift')),
           ),
         ],
       ),
@@ -139,7 +146,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Cashier shift')),
+      appBar: AppBar(title: Text(t('Cashier shift'))),
       body: ListenableBuilder(
         listenable: Listenable.merge([session.shift, session.offline]),
         builder: (context, _) {
@@ -151,8 +158,10 @@ class _ShiftScreenState extends State<ShiftScreen> {
             if (_error != null && !state.supported)
               ErrorRetry(_error!, onRetry: _refresh)
             else if (!state.supported)
-              const EmptyNote(
-                'Your server needs an update before shifts can be kept on the phone.',
+              EmptyNote(
+                t(
+                  'Your server needs an update before shifts can be kept on the phone.',
+                ),
                 icon: Icons.update_rounded,
               )
             else if (_closed != null)
@@ -178,26 +187,28 @@ class _ShiftScreenState extends State<ShiftScreen> {
   }
 
   List<Widget> _noShift() => [
-    const Padding(
+    Padding(
       padding: EdgeInsets.fromLTRB(4, 4, 4, 12),
       child: Text(
-        'Open a shift with the cash in the drawer. Sales on this phone then '
-        'count in it, and closing it shows whether the cash matches.',
+        t(
+          'Open a shift with the cash in the drawer. Sales on this phone then '
+          'count in it, and closing it shows whether the cash matches.',
+        ),
         style: TextStyle(color: AppColors.muted),
       ),
     ),
     TextField(
       controller: _opening,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: const InputDecoration(
-        labelText: 'Cash in drawer now',
+      decoration: InputDecoration(
+        labelText: t('Cash in drawer now'),
         prefixText: '₹ ',
       ),
     ),
     const SizedBox(height: 16),
     FilledButton(
       onPressed: _busy ? null : _open,
-      child: Text(_busy ? 'Opening…' : 'Open shift'),
+      child: Text(_busy ? t('Opening…') : t('Open shift')),
     ),
   ];
 
@@ -209,20 +220,21 @@ class _ShiftScreenState extends State<ShiftScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Open since ${openedWhen(s['opened_at'])}',
+              t('Open since {time}', {'time': openedWhen(s['opened_at'])}),
+
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
-            _row('Bills', '${toNum(s['invoice_count']).toInt()}'),
-            _row('Cash sales', inr(s['cash_sales'])),
-            _row('UPI', inr(s['upi_sales'])),
-            _row('Card', inr(s['card_sales'])),
+            _row(t('Bills'), '${toNum(s['invoice_count']).toInt()}'),
+            _row(t('Cash sales'), inr(s['cash_sales'])),
+            _row(t('UPI'), inr(s['upi_sales'])),
+            _row(t('Card'), inr(s['card_sales'])),
             if (toNum(s['other_sales']) > 0)
-              _row('Other', inr(s['other_sales'])),
-            _row('Opening cash', inr(s['opening_cash'])),
+              _row(t('Other'), inr(s['other_sales'])),
+            _row(t('Opening cash'), inr(s['opening_cash'])),
             const Divider(height: 20),
             _row(
-              'Cash expected in drawer',
+              t('Cash expected in drawer'),
               inr(s['expected_cash']),
               bold: true,
             ),
@@ -240,9 +252,13 @@ class _ShiftScreenState extends State<ShiftScreen> {
             color: AppColors.warn,
           ),
           title: Text(
-            '$waiting ${waiting == 1 ? 'sale is' : 'sales are'} still on this phone',
+            plural(
+              waiting,
+              '{n} sale is still on this phone',
+              '{n} sales are still on this phone',
+            ),
           ),
-          subtitle: const Text('Send them before closing so they count here.'),
+          subtitle: Text(t('Send them before closing so they count here.')),
           trailing: TextButton(
             onPressed: _busy
                 ? null
@@ -252,7 +268,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
                     if (mounted) await _refresh();
                     if (mounted) setState(() => _busy = false);
                   },
-            child: const Text('Send now'),
+            child: Text(t('Send now')),
           ),
         ),
       ),
@@ -261,8 +277,8 @@ class _ShiftScreenState extends State<ShiftScreen> {
     TextField(
       controller: _counted,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: const InputDecoration(
-        labelText: 'Cash counted in drawer',
+      decoration: InputDecoration(
+        labelText: t('Cash counted in drawer'),
         prefixText: '₹ ',
       ),
     ),
@@ -270,12 +286,12 @@ class _ShiftScreenState extends State<ShiftScreen> {
     TextField(
       controller: _note,
       maxLength: 500,
-      decoration: const InputDecoration(labelText: 'Note (optional)'),
+      decoration: InputDecoration(labelText: t('Note (optional)')),
     ),
     const SizedBox(height: 8),
     FilledButton(
       onPressed: _busy ? null : _close,
-      child: Text(_busy ? 'Please wait…' : 'Close shift'),
+      child: Text(_busy ? t('Please wait…') : t('Close shift')),
     ),
   ];
 
@@ -312,13 +328,20 @@ class _ClosedCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Shift closed',
+            Text(
+              t('Shift closed'),
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 12),
-            Text('Expected in drawer: ${inr(shift['expected_cash'])}'),
-            Text('Counted: ${inr(shift['counted_cash'])}'),
+            Text(
+              t('Expected in drawer: {amount}', {
+                'amount': inr(shift['expected_cash']),
+              }),
+            ),
+            Text(
+              t('Counted: {amount}', {'amount': inr(shift['counted_cash'])}),
+            ),
+
             const SizedBox(height: 8),
             Text(
               differenceText(diff),
@@ -328,7 +351,7 @@ class _ClosedCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton(onPressed: onDone, child: const Text('Done')),
+            FilledButton(onPressed: onDone, child: Text(t('Done'))),
           ],
         ),
       ),
@@ -338,17 +361,19 @@ class _ClosedCard extends StatelessWidget {
 
 /// "Cash matches", "Short by ₹10" or "Over by ₹10".
 String differenceText(double diff) {
-  if (diff.abs() < 0.005) return 'Cash matches';
-  return diff < 0 ? 'Short by ${inr(-diff)}' : 'Over by ${inr(diff)}';
+  if (diff.abs() < 0.005) return t('Cash matches');
+  return diff < 0
+      ? t('Short by {amount}', {'amount': inr(-diff)})
+      : t('Over by {amount}', {'amount': inr(diff)});
 }
 
 /// "9:30 AM" today, else "14 Dec, 9:30 AM". The server sends its local time.
 String openedWhen(dynamic value, [DateTime? now]) {
   final d = DateTime.tryParse('${value ?? ''}');
-  if (d == null) return 'earlier';
+  if (d == null) return t('earlier');
   final n = now ?? DateTime.now();
-  final time = DateFormat('h:mm a').format(d);
+  final time = DateFormat('h:mm a', dateLocale).format(d);
   return d.year == n.year && d.month == n.month && d.day == n.day
       ? time
-      : '${DateFormat('d MMM').format(d)}, $time';
+      : '${DateFormat('d MMM', dateLocale).format(d)}, $time';
 }

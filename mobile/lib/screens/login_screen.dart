@@ -4,6 +4,7 @@ import '../core/api.dart';
 import '../core/session.dart';
 import '../main.dart';
 import '../theme.dart';
+import '../core/strings.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -37,7 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     if (_email.text.trim().isEmpty || _password.text.isEmpty) {
-      setState(() => _error = 'Enter your email and password.');
+      setState(() => _error = t('Enter your email and password.'));
       return;
     }
     setState(() {
@@ -62,27 +63,49 @@ class _LoginScreenState extends State<LoginScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.receipt_long_rounded,
-                color: Colors.white,
-                size: 34,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Icon(
+                    Icons.receipt_long_rounded,
+                    color: Colors.white,
+                    size: 34,
+                  ),
+                ),
+                const Spacer(),
+                // Lets someone who reads Tamil switch before signing in.
+                TextButton.icon(
+                  key: const Key('login-language'),
+                  onPressed: () => setLanguage(
+                    appLanguage.value == AppLanguage.tamil
+                        ? AppLanguage.english
+                        : AppLanguage.tamil,
+                  ),
+                  icon: const Icon(Icons.translate_rounded),
+                  label: Text(
+                    appLanguage.value == AppLanguage.tamil
+                        ? AppLanguage.english.nativeName
+                        : AppLanguage.tamil.nativeName,
+                  ),
+                ),
+              ],
             ),
+
             const SizedBox(height: 24),
-            const Text(
-              'Welcome to AI Billing',
+            Text(
+              t('Welcome to AI Billing'),
               style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Sign in with the same account you use on the web.',
+            Text(
+              t('Sign in with the same account you use on the web.'),
               style: TextStyle(fontSize: 16, color: AppColors.muted),
             ),
             const SizedBox(height: 32),
@@ -91,8 +114,8 @@ class _LoginScreenState extends State<LoginScreen> {
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Email',
+              decoration: InputDecoration(
+                labelText: t('Email'),
                 prefixIcon: Icon(Icons.mail_outline),
               ),
             ),
@@ -103,10 +126,12 @@ class _LoginScreenState extends State<LoginScreen> {
               autofillHints: const [AutofillHints.password],
               onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                labelText: 'Password',
+                labelText: t('Password'),
                 prefixIcon: const Icon(Icons.lock_outline),
                 suffixIcon: IconButton(
-                  tooltip: _hidePassword ? 'Show password' : 'Hide password',
+                  tooltip: _hidePassword
+                      ? t('Show password')
+                      : t('Hide password'),
                   icon: Icon(
                     _hidePassword
                         ? Icons.visibility_outlined
@@ -122,8 +147,8 @@ class _LoginScreenState extends State<LoginScreen> {
               TextField(
                 controller: _url,
                 keyboardType: TextInputType.url,
-                decoration: const InputDecoration(
-                  labelText: 'Server address',
+                decoration: InputDecoration(
+                  labelText: t('Server address'),
                   prefixIcon: Icon(Icons.dns_outlined),
                 ),
               ),
@@ -154,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : const Text('Sign in'),
+                  : Text(t('Sign in')),
             ),
             const SizedBox(height: 12),
             Center(
@@ -167,8 +192,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 }),
                 child: Text(
                   _showServer
-                      ? 'Hide server address'
-                      : 'Use a different server',
+                      ? t('Hide server address')
+                      : t('Use a different server'),
                 ),
               ),
             ),
