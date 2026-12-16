@@ -40,6 +40,7 @@ class Client extends Sql
             ->filterOptional('c.active = {filter.active}')
             ->filterOptional('c.type = {filter.type}')
             ->filterOptional('(c.name LIKE {filter.search} OR c.company LIKE {filter.search} OR c.mobile LIKE {filter.search} OR c.email LIKE {filter.search} OR c.gstin LIKE {filter.search} OR c.city LIKE {filter.search})')
+            ->sortable(['c.name', 'c.company', 'c.city', 'c.created_at', 'outstanding_balance'], 'c.name')
             ->order('{sort_by}', '{sort_order}');
     }
 

@@ -1,0 +1,56 @@
+[
+  {
+    "value": 0.22499999999999998,
+    "places": 2,
+    "expected": 0.23,
+    "why": "2.50 x 9% CGST stored with binary noise"
+  },
+  {
+    "value": 2.675,
+    "places": 2,
+    "expected": 2.68,
+    "why": "half rounds away from zero"
+  },
+  {
+    "value": 1.005,
+    "places": 2,
+    "expected": 1.01,
+    "why": "classic float trap"
+  },
+  {
+    "value": -1.005,
+    "places": 2,
+    "expected": -1.01,
+    "why": "negatives mirror positives"
+  },
+  {
+    "value": 0.125,
+    "places": 2,
+    "expected": 0.13,
+    "why": "exact half"
+  },
+  {
+    "value": 1234.5,
+    "places": 0,
+    "expected": 1235,
+    "why": "rupee rounding of an invoice total"
+  },
+  {
+    "value": -0.4,
+    "places": 0,
+    "expected": 0,
+    "why": "no negative zero"
+  },
+  {
+    "value": 99.994,
+    "places": 2,
+    "expected": 99.99,
+    "why": "below half"
+  },
+  {
+    "value": 18.0,
+    "places": 2,
+    "expected": 18.0,
+    "why": "already exact"
+  }
+]

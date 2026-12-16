@@ -23,7 +23,7 @@ class PurchaseReturn extends Task
             'items'       => 'required',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['items.product_id' => 'products']);
         $this->requirePermission('purchases', 'create');
         $this->requireFeature($businessId, 'purchases');
         $items = $input['items'] ?? [];

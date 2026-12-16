@@ -253,6 +253,7 @@ const gstForm = ref({
 
 // EWB credentials
 const ewbForm           = ref({ ewb_username: '', ewb_password: '' })
+const ewbPasswordSaved  = ref(false)
 const ewbSaving         = ref(false)
 const ewbSuccess        = ref('')
 const ewbError          = ref('')
@@ -264,6 +265,8 @@ async function saveEwb() {
   ewbSaving.value  = true
   try {
     await task('Business', 'updateEwb', ewbForm.value)
+    ewbPasswordSaved.value = ewbForm.value.ewb_username ? (ewbPasswordSaved.value || !!ewbForm.value.ewb_password) : false
+    ewbForm.value.ewb_password = ''
     ewbSuccess.value = 'E-way Bill credentials saved.'
     setTimeout(() => { ewbSuccess.value = '' }, 3000)
   } catch (e) {
@@ -586,7 +589,8 @@ onMounted(async () => {
     invoiceForm.value.invoice_terms  = biz.invoice_terms  || ''
 
     ewbForm.value.ewb_username = biz.ewb_username || ''
-    ewbForm.value.ewb_password = biz.ewb_password ? '••••••••' : ''
+    ewbForm.value.ewb_password = ''
+    ewbPasswordSaved.value     = !!Number(biz.ewb_password_set)
 
     currentLogo.value = biz.logo || ''
     bizSlug.value     = biz.slug || ''
@@ -885,7 +889,7 @@ async function saveSequences() {
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-sm font-semibold text-gray-800">Company Logo</p>
-            <p class="text-xs text-gray-400 mt-0.5">PNG, JPG or SVG · Max 2 MB</p>
+            <p class="text-xs text-gray-400 mt-0.5">PNG, JPG, GIF or WebP · Max 2 MB</p>
             <div class="flex gap-2 mt-2">
               <button type="button" @click="pickLogo" :disabled="logoUploading" class="btn-primary btn-sm">
                 <svg v-if="logoUploading" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
@@ -895,7 +899,7 @@ async function saveSequences() {
                 class="btn-outline btn-sm text-red-500 border-red-200 hover:bg-red-50">Remove</button>
             </div>
           </div>
-          <input ref="logoFileInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+          <input ref="logoFileInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
             class="hidden" @change="onLogoFile" />
         </div>
 
@@ -1331,7 +1335,7 @@ async function saveSequences() {
         <label class="form-label">EWB Portal Password</label>
         <div class="relative">
           <input v-model="ewbForm.ewb_password" :type="ewbPasswordVisible ? 'text' : 'password'"
-            class="form-input pr-10" placeholder="Your password" autocomplete="new-password" />
+            class="form-input pr-10" :placeholder="ewbPasswordSaved ? 'Saved. Leave blank to keep it' : 'Your password'" autocomplete="new-password" />
           <button type="button" @click="ewbPasswordVisible = !ewbPasswordVisible"
             class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <svg v-if="!ewbPasswordVisible" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

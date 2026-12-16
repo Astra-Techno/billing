@@ -2,6 +2,8 @@
 
 namespace App\Task;
 
+use App\Core\InvoiceBalance;
+
 use App\Base\Task;
 use App\Core\DB;
 use App\Tables\DebitNote as DebitNoteTable;
@@ -19,7 +21,7 @@ class DebitNote extends Task
             'subtotal'   => 'required|numeric',
         ]);
 
-        $businessId = $this->requireBusiness();
+        $businessId = $this->requireBusiness(); $this->assertOwned($businessId, $input, ['items.product_id' => 'products']);
 
         $invoice = DB::selectOne(
             "SELECT * FROM invoices WHERE id = ? AND business_id = ? AND deleted_at IS NULL LIMIT 1",
@@ -78,14 +80,8 @@ class DebitNote extends Task
             [$dn->id]
         );
 
-        // Increase invoice amount_due
-        DB::statement(
-            "UPDATE invoices
-             SET amount_due = amount_due + ?,
-                 status = CASE WHEN status = 'paid' THEN 'partial' ELSE status END
-             WHERE id = ?",
-            [(float)$dn->total, $dn->invoice_id]
-        );
+        // Increase invoice amount_due (recalculated from all payments and notes)
+        InvoiceBalance::recalc((int)$dn->invoice_id, $businessId);
 
         return $this->success(['number' => $dn->number], 'Debit note issued and invoice balance updated.');
     }

@@ -31,6 +31,7 @@ class Product extends Sql
             ->filterOptional('p.active = {filter.active}')
             ->filterOptional('p.type = {filter.type}')
             ->filterOptional('(p.name LIKE {filter.search} OR p.hsn_sac LIKE {filter.search} OR p.sku LIKE {filter.search} OR CAST(p.price AS CHAR) LIKE {filter.search})')
+            ->sortable(['p.name', 'p.price', 'p.sku', 'p.created_at'], 'p.name')
             ->order('{sort_by}', '{sort_order}');
     }
 

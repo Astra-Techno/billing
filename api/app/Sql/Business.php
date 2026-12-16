@@ -12,8 +12,8 @@ class Business extends Sql
         return (new Query('Business.entity'))
             ->from('businesses b')
             ->left('indian_states s ON s.id = b.state_id')
-            ->select('entity', 'b.*, s.name AS state_name, s.code AS state_code, s.is_ut')
-            ->select('list',   'b.*, s.name AS state_name, s.code AS state_code, s.is_ut')
+            ->select('entity', 'b.*, s.name AS state_name, s.code AS state_code, s.is_ut, (COALESCE(b.ewb_password, \'\') <> \'\') AS ewb_password_set')
+            ->select('list',   'b.*, s.name AS state_name, s.code AS state_code, s.is_ut, (COALESCE(b.ewb_password, \'\') <> \'\') AS ewb_password_set')
             ->filter('b.id = {business_id}');
     }
 

@@ -29,6 +29,7 @@ class PurchaseOrder extends Sql
             ->filterOptional('po.order_date >= {filter.from_date}')
             ->filterOptional('po.order_date <= {filter.to_date}')
             ->filterOptional('(po.number LIKE {filter.search} OR c.name LIKE {filter.search} OR c.company LIKE {filter.search} OR c.mobile LIKE {filter.search} OR c.gstin LIKE {filter.search} OR CAST(po.total AS CHAR) LIKE {filter.search})')
+            ->sortable(['po.created_at', 'po.order_date', 'po.expected_date', 'po.number', 'po.total'], 'po.created_at')
             ->order('{sort_by}', '{sort_order}');
     }
 
@@ -64,7 +65,9 @@ class PurchaseOrder extends Sql
                 poi.quantity, poi.unit_price, poi.gst_rate, poi.total, poi.sort_order,
                 p.name AS product_name, p.type AS product_type
             ')
+            ->inner('purchase_orders own ON own.id = poi.po_id')
             ->filter('poi.po_id = {po_id}')
+            ->filter('own.business_id = {business_id}')
             ->order('poi.sort_order', 'asc');
     }
 }

@@ -190,3 +190,11 @@ describe('calcInvoice()', () => {
     expect(typeof result.roundOff).toBe('number')
   })
 })
+
+describe('rounding matches the saved invoice', () => {
+  it('splits 18% GST on 2.50 into 0.23 + 0.23', () => {
+    const line = calcLine({ quantity: 1, unit_price: 2.5, gst_rate: 18 }, 'intra')
+    expect(line.cgst).toBe(0.23)
+    expect(line.sgst).toBe(0.23)
+  })
+})

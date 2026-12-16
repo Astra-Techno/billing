@@ -27,6 +27,7 @@ class Expense extends Sql
             ->filterOptional('e.expense_date >= {filter.from_date}')
             ->filterOptional('e.expense_date <= {filter.to_date}')
             ->filterOptional('(e.vendor_name LIKE {filter.search} OR e.description LIKE {filter.search} OR e.reference LIKE {filter.search} OR ec.name LIKE {filter.search} OR CAST(e.amount AS CHAR) LIKE {filter.search})')
+            ->sortable(['e.expense_date', 'e.created_at', 'e.total_amount', 'e.vendor_name'], 'e.expense_date')
             ->order('{sort_by}', '{sort_order}');
     }
 

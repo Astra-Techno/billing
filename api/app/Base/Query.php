@@ -24,6 +24,9 @@ class Query extends ClassObject
     protected array   $having      = [];
     protected array   $union       = [];
     protected bool    $straightJoin = false;
+    /** @var array<string,string> request sort key => SQL column, see sortable() */
+    protected array   $sortable    = [];
+    protected string  $sortDefault = '';
 
     public function __construct(string $name)
     {
@@ -78,6 +81,38 @@ class Query extends ClassObject
         $this->set('orderBy', $field);
         $this->set('order', $direction);
         return $this;
+    }
+
+    /**
+     * Declare the columns a caller may sort by. The request's sort_by is only
+     * ever matched against this list and is never put into the SQL itself.
+     *
+     *   ->sortable(['i.created_at', 'i.issue_date', 'dc.created_at' => 'd.created_at'], 'i.created_at')
+     *
+     * A plain entry also accepts its unqualified name ("created_at").
+     * An unknown sort_by falls back to $default.
+     */
+    public function sortable(array $columns, string $default = ''): static
+    {
+        foreach ($columns as $key => $column) {
+            if (is_int($key)) {
+                $this->sortable[$column] = $column;
+                if (str_contains($column, '.'))
+                    $this->sortable[substr($column, strrpos($column, '.') + 1)] ??= $column;
+            } else {
+                $this->sortable[$key] = $column;
+            }
+        }
+        $this->sortDefault = $default;
+        return $this;
+    }
+
+    /** Map a requested sort key to an allowed column, or '' when it is not allowed. */
+    public function resolveSort(mixed $requested): string
+    {
+        if (is_string($requested) && isset($this->sortable[$requested]))
+            return $this->sortable[$requested];
+        return $this->sortDefault;
     }
 
     // ── Build SQL ─────────────────────────────────────────────────────────────
@@ -205,16 +240,26 @@ class Query extends ClassObject
                 $this->raiseError($this->name . " - group ({$groupKey}) no conditions matched!");
         }
 
-        // Bind ORDER
+        // Bind ORDER. The sort column comes only from the sortable() allowlist:
+        // request text is never placed into ORDER BY.
+        if (str_contains($this->orderBy, '{')) {
+            $requested = null;
+            if (preg_match('/^\{(\w+)\}$/', trim($this->orderBy), $m)) {
+                $request = RequestHolder::all();
+                $requested = $m[1] === 'sort_by' && array_key_exists('sort_by', $request)
+                    ? $request['sort_by']
+                    : ($data[$m[1]] ?? null);
+            }
+            $this->orderBy = $this->resolveSort($requested);
+        }
+
         $failed = [];
-        $this->orderBy = $this->replaceConstant($this->orderBy, $data, $failed, false);
-        $this->order   = $this->replaceConstant($this->order,   $data, $failed, false);
-
+        $this->order = $this->replaceConstant($this->order, $data, $failed, false);
         $this->order = strtoupper(trim($this->order));
-        if (!in_array($this->order, ['ASC', 'DESC'])) $this->order = '';
+        if ($failed || !in_array($this->order, ['ASC', 'DESC'])) $this->order = '';
 
-        $this->orderBy .= ' ' . $this->order;
-        if ($failed) $this->orderBy = '';
+        if ($this->orderBy !== '')
+            $this->orderBy .= ' ' . $this->order;
     }
 
     // ── Placeholder replacement ───────────────────────────────────────────────
@@ -257,10 +302,11 @@ class Query extends ClassObject
                     $failed[] = $match;
                     continue;
                 }
-                if ($isSql && str_contains(strtoupper($str), 'IN (')) {
+                if ($isSql) {
+                    // Quote every element: an array can reach any condition, not only IN (...)
                     $pdo    = DB::getPdo();
                     $quoted = array_map(
-                        fn($v) => is_numeric($v) ? $v : $pdo->quote($v),
+                        fn($v) => (is_int($v) || (is_string($v) && ctype_digit($v))) ? (string)$v : $pdo->quote(is_scalar($v) ? (string)$v : ''),
                         $value
                     );
                     $value = implode(',', $quoted);

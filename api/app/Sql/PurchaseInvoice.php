@@ -31,6 +31,7 @@ class PurchaseInvoice extends Sql
             ->filterOptional('pi.invoice_date >= {filter.from_date}')
             ->filterOptional('pi.invoice_date <= {filter.to_date}')
             ->filterOptional('(pi.number LIKE {filter.search} OR pi.supplier_inv_no LIKE {filter.search} OR c.name LIKE {filter.search} OR c.company LIKE {filter.search} OR c.mobile LIKE {filter.search} OR c.gstin LIKE {filter.search} OR CAST(pi.total AS CHAR) LIKE {filter.search})')
+            ->sortable(['pi.created_at', 'pi.invoice_date', 'pi.due_date', 'pi.number', 'pi.total', 'pi.amount_due'], 'pi.created_at')
             ->order('{sort_by}', '{sort_order}');
     }
 
@@ -74,7 +75,9 @@ class PurchaseInvoice extends Sql
                 p.name AS product_name, p.type AS product_type,
                 p.batch_tracking, p.expiry_tracking
             ')
+            ->inner('purchase_invoices own ON own.id = pii.pi_id')
             ->filter('pii.pi_id = {pi_id}')
+            ->filter('own.business_id = {business_id}')
             ->order('pii.sort_order', 'asc');
     }
 
@@ -88,7 +91,9 @@ class PurchaseInvoice extends Sql
                 pp.utr_number, pp.payment_date, pp.note, pp.created_at,
                 u.name AS recorded_by_name
             ')
+            ->inner('purchase_invoices own ON own.id = pp.pi_id')
             ->filter('pp.pi_id = {pi_id}')
+            ->filter('own.business_id = {business_id}')
             ->order('pp.payment_date', 'asc');
     }
 }

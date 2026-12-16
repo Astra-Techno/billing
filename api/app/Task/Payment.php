@@ -2,6 +2,8 @@
 
 namespace App\Task;
 
+use App\Core\InvoiceBalance;
+
 use App\Base\Task;
 use App\Core\DB;
 use App\Core\Auth;
@@ -23,6 +25,7 @@ class Payment extends Task
         ]);
 
         $businessId = $this->requireBusiness();
+        $this->requireAnyPermission(['invoices.create', 'invoices.edit', 'payments']);
         $amount     = round((float)$input['amount'], 2);
 
         if ($amount <= 0) $this->fail('Payment amount must be greater than zero.');
@@ -67,18 +70,11 @@ class Payment extends Task
             'note'         => $input['note']        ?? null,
         ]);
 
-        // Update invoice balances
-        $newPaid = round((float)$invoice->amount_paid + $amount, 2);
-        $newDue  = round((float)$invoice->total - $newPaid, 2);
-        $status  = $newDue <= 0 ? 'paid' : ($newPaid > 0 ? 'partial' : $invoice->status);
-
-        $paidAt = $newDue <= 0 ? 'paid_at = NOW(),' : '';
-        DB::statement(
-            "UPDATE invoices
-             SET amount_paid = ?, amount_due = ?, status = ?, {$paidAt} updated_at = NOW()
-             WHERE id = ?",
-            [$newPaid, $newDue, $status, $invoice->id]
-        );
+        // Update invoice balances from payments, credit notes and debit notes
+        $balance = InvoiceBalance::recalc((int)$invoice->id, $businessId);
+        $newPaid = $balance['amount_paid'];
+        $newDue  = $balance['amount_due'];
+        $status  = $balance['status'];
         InventoryStock::postDocument($businessId, (int)($invoice->location_id ?: InventoryStock::defaultLocation($businessId)), 'invoice', (int)$invoice->id, 'invoice_items', 'invoice_id', 'sale', -1, $this->userId());
 
         return $this->success([
@@ -110,19 +106,8 @@ class Payment extends Task
 
         DB::statement("DELETE FROM payments WHERE id = ?", [$payment->id]);
 
-        // Recalculate invoice
-        $totalPaid = (float)(DB::selectOne(
-            "SELECT COALESCE(SUM(amount),0) AS paid FROM payments WHERE invoice_id = ?",
-            [$invoiceId]
-        )?->paid ?? 0);
-
-        $due    = round((float)$invoice->total - $totalPaid, 2);
-        $status = $due <= 0 ? 'paid' : ($totalPaid > 0 ? 'partial' : 'sent');
-
-        DB::statement(
-            "UPDATE invoices SET amount_paid = ?, amount_due = ?, status = ?, paid_at = NULL WHERE id = ?",
-            [$totalPaid, $due, $status, $invoiceId]
-        );
+        // Recalculate invoice: keeps credit note and debit note adjustments
+        InvoiceBalance::recalc((int)$invoiceId, $businessId);
 
         DB::statement(
             "INSERT INTO audit_log (business_id, user_id, action, entity_type, entity_id, snapshot, note)

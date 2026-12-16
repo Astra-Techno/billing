@@ -3,12 +3,16 @@
  * BillBook India — One-Click Deployer
  *
  * Place this file at the ROOT of your hosting alongside the api/ folder.
- * Visit: https://yourdomain.com/deploy.php?key=YOUR_DEPLOY_KEY
+ * Visit: https://yourdomain.com/deploy.php and enter your deploy key in the form.
+ * (The key is sent in the request body, not the address, so it does not end
+ * up in server logs or browser history. Scripts can send an X-Deploy-Key header.)
  *
  * What it does:
  *   1. Downloads latest code from GitHub
- *   2. Cleans + replaces all API (PHP) files    — preserves api/.env & api/vendor/
- *   3. Cleans + replaces all frontend files      — preserves deploy.php & api/
+ *   2. Checks the download is complete, then copies the new API (PHP) files
+ *      over the live ones and removes files that are no longer in the repo
+ *      — preserves api/.env, api/vendor/ and api/storage/
+ *   3. Same for the frontend — preserves deploy.php, api/, downloads/ and .well-known/
  *   4. Runs any pending DB migrations
  *
  * Add these to api/.env:
@@ -16,14 +20,19 @@
  *   GITHUB_REPO=your-org/billing
  *   GITHUB_BRANCH=main
  *   GITHUB_TOKEN=ghp_xxx          (only for private repos)
+ *   SUPER_ADMIN_PASSWORD=...      (optional, first install only: sets the
+ *                                  super admin password while it is locked;
+ *                                  remove it from .env afterwards)
  *
  * Repo must have:
  *   api/           → PHP backend source
  *   public_html/   → Built Vue frontend (run: npm run build first)
  */
 
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
+// Never print PHP errors to the browser: they can include file paths and settings
+ini_set('display_errors', 0);
+ini_set('display_startup_errors', 0);
+ini_set('log_errors', 1);
 error_reporting(E_ALL);
 ini_set('memory_limit', '512M');
 
@@ -46,14 +55,26 @@ if (file_exists($envFile)) {
 }
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
-$deployKey = $_ENV['DEPLOY_KEY'] ?? '';
-$givenKey  = $_GET['key'] ?? '';
+$deployKey = (string)($_ENV['DEPLOY_KEY'] ?? '');
+$givenKey  = (string)($_POST['key'] ?? ($_SERVER['HTTP_X_DEPLOY_KEY'] ?? ''));
 
 header('Content-Type: text/html; charset=UTF-8');
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
 
-if (!$deployKey || $givenKey !== $deployKey) {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    // Show the form. A key in the address (?key=) is no longer accepted.
+    die(page('Deploy', '<form method="post" autocomplete="off" style="margin-top:16px">'
+        . (isset($_GET['key']) ? '<div class="err-box">The key is no longer accepted in the address. Enter it below.</div>' : '')
+        . '<label>Deploy key<br><input type="password" name="key" required style="width:100%;padding:8px;margin:8px 0"></label>'
+        . '<button type="submit" style="padding:8px 16px">Deploy now</button></form>'));
+}
+
+if (strlen($deployKey) < 16 || !hash_equals($deployKey, $givenKey)) {
+    usleep(random_int(200000, 600000));
     http_response_code(403);
-    die(page('Access Denied', '<div class="err-box">403 — Invalid or missing deploy key.<br>Add DEPLOY_KEY to api/.env</div>'));
+    die(page('Access Denied', '<div class="err-box">403 — Invalid or missing deploy key.<br>DEPLOY_KEY in api/.env must be set and at least 16 characters.</div>'));
 }
 
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -189,14 +210,26 @@ if (!is_dir($srcApi)) {
     abort('api/ folder not found in repo. Make sure GITHUB_REPO is correct.');
 }
 
-// Delete everything in api/ EXCEPT .env, vendor/, and storage/
-$deletedApi = clean_dir(API_DIR, ['.env', 'vendor', 'storage']);
-log_step('🗑', "Deleted {$deletedApi} old file(s) from api/", 'muted');
+// Check the download is complete BEFORE touching the live site
+foreach (['index.php', 'app', 'routes', 'bootstrap', 'database/migrations'] as $required) {
+    if (!file_exists($srcApi . '/' . $required)) {
+        cleanup($tmpDir);
+        abort("Download looks incomplete (api/{$required} missing). Live site was not changed.");
+    }
+}
+if (is_dir($repoRoot . '/public_html') && !is_file($repoRoot . '/public_html/index.html')) {
+    cleanup($tmpDir);
+    abort('Download looks incomplete (public_html/index.html missing). Live site was not changed.');
+}
 
 log_step('🔄', 'Copying fresh API files…');
-// Copy all from repo/api → api/ (skip .env so we never overwrite secrets)
+// Copy over the live files first (skip .env so we never overwrite secrets),
+// then remove files that are no longer in the repo. The site keeps working
+// during the copy instead of being empty.
 $apiFiles = rcopy($srcApi, API_DIR, ['.env']);
 log_step('✔', 'API updated — ' . count($apiFiles) . ' file(s)', 'ok');
+$deletedApi = prune_stale(API_DIR, $srcApi, ['.env', 'vendor', 'storage']);
+log_step('🗑', "Removed {$deletedApi} old file(s) from api/", 'muted');
 log_step('📄', render_file_list($apiFiles, API_DIR, 'api'), 'muted');
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -207,14 +240,12 @@ $srcFrontend = $repoRoot . '/public_html';
 if (!is_dir($srcFrontend)) {
     log_step('⚠', 'public_html/ not found in repo — skipping frontend. Build and commit first: npm run build', 'warn');
 } else {
-    log_step('🧹', 'Cleaning old frontend files…');
-    // Delete everything in root EXCEPT deploy.php, api/ and downloads/
-    $deletedFe = clean_dir(BASE_DIR, ['deploy.php', 'api', 'downloads']);
-    log_step('🗑', "Deleted {$deletedFe} old file(s) from frontend", 'muted');
-
     log_step('🔄', 'Copying fresh frontend files…');
     $feFiles = rcopy($srcFrontend, BASE_DIR, ['deploy.php', 'api']);
     log_step('✔', 'Frontend updated — ' . count($feFiles) . ' file(s)', 'ok');
+    // Remove old files, keeping deploy.php, api/, downloads/ and .well-known/
+    $deletedFe = prune_stale(BASE_DIR, $srcFrontend, ['deploy.php', 'api', 'downloads', '.well-known']);
+    log_step('🗑', "Removed {$deletedFe} old file(s) from frontend", 'muted');
     log_step('📄', render_file_list($feFiles, BASE_DIR, ''), 'muted');
 }
 
@@ -237,6 +268,7 @@ if (is_file($repoDeployPhp)) {
 // ─────────────────────────────────────────────────────────────────────────────
 log_step('🗄', 'Running database migrations…');
 $migLog = runMigrations();
+$migLog = array_merge($migLog, setLockedSuperAdminPassword());
 foreach ($migLog as $m) {
     log_step(
         $m['status'] === 'done' ? '✔' : ($m['status'] === 'skip' ? '·' : '✖'),
@@ -303,6 +335,33 @@ function rcopy(string $src, string $dst, array $skip = [], array &$copied = []):
     return $copied;
 }
 
+/**
+ * Delete anything under $live that does not exist under $src.
+ * Top-level names in $keep are never touched. Returns how many were removed.
+ */
+function prune_stale(string $live, string $src, array $keep = [], bool $top = true): int {
+    if (!is_dir($live)) return 0;
+    $count = 0;
+    foreach (new DirectoryIterator($live) as $item) {
+        if ($item->isDot()) continue;
+        $name = $item->getFilename();
+        if ($top && in_array($name, $keep, true)) continue;
+        $srcPath = $src . '/' . $name;
+        if ($item->isDir() && !$item->isLink()) {
+            if (is_dir($srcPath)) {
+                $count += prune_stale($item->getPathname(), $srcPath, [], false);
+            } else {
+                rrmdir($item->getPathname());
+                $count++;
+            }
+        } elseif (!file_exists($srcPath) || is_dir($srcPath)) {
+            unlink($item->getPathname());
+            $count++;
+        }
+    }
+    return $count;
+}
+
 /** Recursively delete a directory and all its contents. */
 function rrmdir(string $dir): void {
     if (!is_dir($dir)) return;
@@ -316,6 +375,32 @@ function rrmdir(string $dir): void {
 function cleanup(string $tmpDir): void { rrmdir($tmpDir); }
 
 /** Run SQL migration files from api/database/migrations/ */
+/**
+ * First-install helper: if SUPER_ADMIN_PASSWORD is set in api/.env, give it to
+ * super admin accounts that are still locked (password '!', as seeded by
+ * migration 010). Accounts that already have a password are never touched.
+ */
+function setLockedSuperAdminPassword(): array {
+    $plain = (string)($_ENV['SUPER_ADMIN_PASSWORD'] ?? '');
+    if ($plain === '' || empty($_ENV['DB_DATABASE'])) return [];
+    if (strlen($plain) < 12) {
+        return [['status' => 'fail', 'name' => 'SUPER_ADMIN_PASSWORD', 'error' => ' — must be at least 12 characters; not used']];
+    }
+    try {
+        $pdo = new PDO(
+            "mysql:host=" . ($_ENV['DB_HOST'] ?? '127.0.0.1') . ";port=" . ($_ENV['DB_PORT'] ?? '3306') . ";dbname={$_ENV['DB_DATABASE']};charset=utf8mb4",
+            $_ENV['DB_USERNAME'] ?? 'root', $_ENV['DB_PASSWORD'] ?? '',
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+        );
+        $stmt = $pdo->prepare("UPDATE users SET password = ?, updated_at = NOW() WHERE is_super_admin = 1 AND password = '!'");
+        $stmt->execute([password_hash($plain, PASSWORD_BCRYPT)]);
+        $n = $stmt->rowCount();
+        return $n > 0 ? [['status' => 'done', 'name' => "Super admin password set ({$n} account). Remove SUPER_ADMIN_PASSWORD from api/.env now."]] : [];
+    } catch (Throwable $e) {
+        return [['status' => 'fail', 'name' => 'Super admin password', 'error' => ' — could not update']];
+    }
+}
+
 function runMigrations(): array {
     $log = [];
     try {

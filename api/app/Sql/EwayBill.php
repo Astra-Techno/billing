@@ -24,6 +24,7 @@ class EwayBill extends Sql
             ->filter('e.business_id = {business_id}')
             ->filterOptional('e.invoice_id = {filter.invoice_id}')
             ->filterOptional('e.status = {filter.status}')
+            ->sortable(['e.created_at', 'e.valid_until', 'e.ewb_number', 'e.status'], 'e.created_at')
             ->order('{sort_by}', '{sort_order}');
     }
 

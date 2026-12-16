@@ -781,7 +781,7 @@ onUnmounted(() => document.removeEventListener('click', closeActionMenus))
               <p class="font-semibold text-gray-700">{{ ewb.distance ? ewb.distance + ' km' : '—' }}</p>
             </div>
           </div>
-          <div v-if="ewb.status === 'active'" class="px-5 pb-4 flex gap-2">
+          <div v-if="ewb.status === 'active' || ewb.status === 'test'" class="px-5 pb-4 flex gap-2">
             <button @click="showEwbModal = true" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors border border-indigo-100">
               View Details
             </button>
@@ -1035,7 +1035,7 @@ onUnmounted(() => document.removeEventListener('click', closeActionMenus))
             </span>
             <span v-else>Generate E-way Bill</span>
           </button>
-          <button v-if="ewb && ewb.status === 'active'" @click="cancelEwb(); showEwbModal = false" class="btn-danger flex-1">Cancel EWB</button>
+          <button v-if="ewb && (ewb.status === 'active' || ewb.status === 'test')" @click="cancelEwb(); showEwbModal = false" class="btn-danger flex-1">Cancel EWB</button>
         </div>
       </div>
     </div>
