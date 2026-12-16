@@ -1,9 +1,12 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useConfirm } from '../../composables/useConfirm'
 import { list, count, task } from '../../api'
 import { useAuthStore } from '../../stores/auth'
 import { useRole } from '../../composables/useRole'
 import { fmtDateShort, today } from '../../utils/date'
+
+const { confirm: askConfirm } = useConfirm()
 
 const auth = useAuthStore()
 const { can, role } = useRole()
@@ -211,7 +214,7 @@ async function rejectEntry(entry) {
 }
 
 async function deleteEntry(entry) {
-  if (!confirm('Delete this entry?')) return
+  if (!(await askConfirm({ title: 'Delete this entry?', confirmLabel: 'Delete', danger: true }))) return
   actionLoading.value = entry.id
   try { await task('Timesheet', 'delete', { id: entry.id }); await load() } catch {}
   actionLoading.value = null
@@ -220,7 +223,7 @@ async function deleteEntry(entry) {
 async function bulkApproveAll() {
   const ids = entries.value.filter(e => e.status === 'pending').map(e => e.id)
   if (!ids.length) return
-  if (!confirm(`Approve all ${ids.length} pending entries?`)) return
+  if (!(await askConfirm({ title: `Approve all ${ids.length} pending entries?`, confirmLabel: 'Approve all' }))) return
   loading.value = true
   try { await task('Timesheet', 'bulkApprove', { ids }); await load() } catch {}
   loading.value = false

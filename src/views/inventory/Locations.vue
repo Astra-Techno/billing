@@ -1,7 +1,10 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useConfirm } from '../../composables/useConfirm'
 import { all, task } from '../../api'
 import HelpIcon from '../../components/HelpIcon.vue'
+
+const { confirm: askConfirm } = useConfirm()
 
 const loading = ref(true)
 const busy = ref(false)
@@ -58,7 +61,7 @@ function edit(l) {
 function cancelEdit() { place.value = blankPlace() }
 
 async function remove(l) {
-  if (!confirm(`Delete "${l.name}"? This cannot be undone.`)) return
+  if (!(await askConfirm({ title: `Delete ${l.name}?`, message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return
   busy.value = true
   error.value = ''
   try {

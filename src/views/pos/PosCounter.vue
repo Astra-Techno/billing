@@ -1,10 +1,13 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useConfirm } from '../../composables/useConfirm'
 import { all, item, list, task } from '../../api'
 import { inr } from '../../utils/currency'
 import { today, fmtDateShort } from '../../utils/date'
 import { calcInvoice } from '../../utils/invoice'
 import { useAuthStore } from '../../stores/auth'
+
+const { confirm: askConfirm } = useConfirm()
 
 const products=ref([]), clients=ref([]), locations=ref([]), stockRows=ref([]), productLocations=ref([]), taxRates=ref([]), inventoryMode=ref('none')
 const recentSales=ref([]), showRecent=ref(false), recentLoading=ref(false)
@@ -66,7 +69,7 @@ function change(line,amount){if(amount>0&&cannotAdd(line.product)){error.value=`
 function setQty(line,val){const n=parseFloat(val);if(!n||n<=0){cart.value=cart.value.filter(x=>x!==line);return}if(inventoryMode.value==='strict'&&+line.product.track_stock&&n>available(line.product)){error.value=`Only ${available(line.product)} ${line.product.unit||'Nos'} available.`;return}line.quantity=n}
 function chooseClient(client){selectedClient.value=client;clientSearch.value=client.name;customerName.value=client.name;customerPhone.value=client.mobile||''}
 function onLocationChange(){if(cart.value.length){const invalid=cart.value.filter(l=>!locationProducts.value.some(p=>p.id===l.product.id));if(invalid.length){cart.value=cart.value.filter(l=>locationProducts.value.some(p=>p.id===l.product.id));error.value=`${invalid.length} item(s) removed — not available at this shop.`}}category.value='All'}
-function clearCart(){if(cart.value.length&&!confirm('Clear all items from the current sale?'))return;cart.value=[];error.value='';success.value='';nextTick(()=>searchInput.value?.focus())}
+async function clearCart(){if(cart.value.length&&!(await askConfirm({title:'Clear this sale?',message:'All items in the cart will be removed.',confirmLabel:'Clear sale',danger:true})))return;cart.value=[];error.value='';success.value='';nextTick(()=>searchInput.value?.focus())}
 function resetSale(){cart.value=[];clientSearch.value='';selectedClient.value=null;customerName.value='';customerPhone.value='';note.value='';paymentMethod.value='cash';discountType.value='percent';discountValue.value=0;search.value='';category.value='All';pendingRequestId=null;saveCartToStorage();nextTick(()=>searchInput.value?.focus())}
 
 // ── Cart persistence (survives page refresh / app restart) ──────────────

@@ -1,9 +1,12 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useConfirm } from '../../composables/useConfirm'
 import { useRoute, useRouter } from 'vue-router'
 import { item, list, task } from '../../api'
 import { inr } from '../../utils/currency'
 import { fmtDateShort } from '../../utils/date'
+
+const { confirm: askConfirm } = useConfirm()
 
 const route  = useRoute()
 const router = useRouter()
@@ -70,7 +73,7 @@ async function recordPayment() {
 }
 
 async function deletePayment(payId) {
-  if (!confirm('Delete this payment?')) return
+  if (!(await askConfirm({ title: 'Delete this payment?', confirmLabel: 'Delete payment', danger: true }))) return
   try {
     await task('PurchaseInvoice', 'deletePayment', { id: pi.value.id, payment_id: payId })
     emit('refresh')

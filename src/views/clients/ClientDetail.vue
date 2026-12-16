@@ -1,11 +1,14 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useToast } from '../../composables/useToast'
 import { useRoute, useRouter } from 'vue-router'
 import { item, list, task } from '../../api'
 import { inr } from '../../utils/currency'
 import { fmtDateShort } from '../../utils/date'
 import { statusBadge, statusLabel } from '../../utils/invoice'
 import { useRole } from '../../composables/useRole'
+
+const toast = useToast()
 
 const route  = useRoute()
 const router = useRouter()
@@ -46,7 +49,7 @@ async function deleteClient() {
     emit('refresh')
     router.push('/clients')
   } catch (e) {
-    alert(e.response?.data?.message || 'Failed to delete client.')
+    toast.error(e.response?.data?.message || 'Could not delete the customer.')
     deleting.value = false
     showDelete.value = false
   }

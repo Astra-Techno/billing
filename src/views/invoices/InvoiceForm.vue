@@ -1,5 +1,6 @@
 <script setup>
 import { ref, shallowRef, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { useConfirm } from '../../composables/useConfirm'
 import { useRouter, useRoute } from 'vue-router'
 import { task, item, list, all } from '../../api'
 import { useToast } from '../../composables/useToast'
@@ -9,6 +10,8 @@ import { today, addDays } from '../../utils/date'
 import { calcInvoice } from '../../utils/invoice'
 import { handleLineItemTab } from '../../composables/useFormKeys'
 import { defaultUnits } from '../../utils/units'
+
+const { confirm: askConfirm } = useConfirm()
 
 const router        = useRouter()
 const route         = useRoute()
@@ -303,11 +306,11 @@ function closeProductSearch() {
   productHighlight.value = -1
 }
 
-function selectProduct(i, p) {
+async function selectProduct(i, p) {
   const duplicateIndex = form.value.items.findIndex((item, index) => index !== i && item.product_id == p.id)
   if (duplicateIndex !== -1) {
-    const confirmed = window.confirm('This product is already in the list. If you want to add the item again, click OK.')
-    if (!confirmed) return
+    const addAgain = await askConfirm({ title: 'Item already on this bill', message: `${p.name || 'This item'} is already on the bill. Add it again to that line?`, confirmLabel: 'Add again' })
+    if (!addAgain) return
     form.value.items.splice(i, 1)
     const targetIndex = duplicateIndex > i ? duplicateIndex - 1 : duplicateIndex
     closeProductSearch()
