@@ -4,11 +4,13 @@ import '../core/api.dart';
 import '../core/catalogue_sync.dart';
 import '../core/barcode.dart';
 import '../core/cart.dart';
+import '../core/counter.dart';
 import '../core/format.dart';
 import '../core/offline.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'bill_sheet.dart';
 import 'customer_picker.dart';
 import 'pay_screen.dart';
 import 'scan_screen.dart';
@@ -35,8 +37,10 @@ class BillDraft {
     'issue_date': today(),
     'due_date': today(),
     'notes': null,
-    'discount_type': 'percent',
-    'discount_value': 0,
+    // The bill discount is typed as rupees off the total the customer pays;
+    // the server takes it before GST, so send that part.
+    'discount_type': cart.discount > 0 ? 'amount' : 'percent',
+    'discount_value': cart.discount > 0 ? cart.discountBeforeTax : 0,
     'items': cart.toItems(),
   };
 }
@@ -49,10 +53,15 @@ class NewBillScreen extends StatefulWidget {
 }
 
 class _NewBillScreenState extends State<NewBillScreen> {
-  final _cart = Cart();
   final _search = TextEditingController();
   List<Map<String, dynamic>> _products = [];
-  Map<String, dynamic>? _client;
+  late String _scope;
+  late BillTicket _ticket;
+  Map<int, double> _sold = {};
+
+  Cart get _cart => _ticket.cart;
+  Map<String, dynamic>? get _client => _ticket.client;
+  set _client(Map<String, dynamic>? c) => _ticket.client = c;
   int? _locationId;
   bool _loading = true;
   String? _error;
@@ -64,13 +73,74 @@ class _NewBillScreenState extends State<NewBillScreen> {
   @override
   void initState() {
     super.initState();
+    final session = SessionScope.read(context);
+    _scope = scopeOf(session.api);
+    // Open on an empty bill; bills on hold stay as tabs to go back to.
+    final empty = HeldBills.of(_scope).where((b) => b.cart.isEmpty);
+    _ticket = empty.isNotEmpty ? empty.first : HeldBills.start(_scope);
+    TopItems(session.store).load(_scope).then((counts) {
+      if (mounted) setState(() => _sold = counts);
+    });
     _load();
   }
 
   @override
   void dispose() {
     _search.dispose();
+    HeldBills.tidy(_scope);
     super.dispose();
+  }
+
+  List<BillTicket> get _held => HeldBills.waiting(_scope, except: _ticket);
+
+  /// Puts this bill aside and starts the next one.
+  void _hold() {
+    setState(() {
+      HeldBills.tidy(_scope, keep: _ticket);
+      final empty = HeldBills.of(_scope).where((b) => b.cart.isEmpty);
+      _ticket = empty.isNotEmpty ? empty.first : HeldBills.start(_scope);
+      _search.clear();
+    });
+    showMessage(
+      context,
+      t('Bill on hold. Tap it at the top to go back to it.'),
+    );
+  }
+
+  void _open(BillTicket ticket) {
+    setState(() {
+      final left = _ticket;
+      _ticket = ticket;
+      if (left.cart.isEmpty) HeldBills.remove(_scope, left);
+      _search.clear();
+    });
+  }
+
+  void _newTicket() {
+    final empty = HeldBills.of(_scope).where((b) => b.cart.isEmpty);
+    _open(empty.isNotEmpty ? empty.first : HeldBills.start(_scope));
+  }
+
+  Future<void> _openBill() =>
+      showBillSheet(context, _cart, onChanged: () => setState(() {}));
+
+  Future<void> _addLoose() async {
+    if (await addLooseItem(context, _cart)) setState(() {});
+  }
+
+  /// The shop's own best sellers on this phone, when there are enough.
+  List<Map<String, dynamic>> get _bestSellers {
+    if (_sold.isEmpty || _search.text.trim().isNotEmpty || _category != 'All') {
+      return const [];
+    }
+    final byId = {
+      for (final p in _products) int.tryParse('${p['id']}') ?? 0: p,
+    };
+    final best = [
+      for (final id in TopItems.best(_sold))
+        if (byId[id] != null) byId[id]!,
+    ];
+    return best.length >= 3 ? best : const [];
   }
 
   /// Loads the items. Normally only what changed since the last visit comes
@@ -244,9 +314,14 @@ class _NewBillScreenState extends State<NewBillScreen> {
       ),
     );
     if (done == null || !mounted) return;
+    final session = SessionScope.read(context);
+    final sold = await TopItems(session.store).record(_scope, _cart);
+    if (!mounted) return;
     setState(() {
-      _cart.clear();
-      _client = null;
+      _sold = sold;
+      final finished = _ticket;
+      HeldBills.remove(_scope, finished);
+      _newTicket();
     });
     // false means the shop owner tapped Done rather than Next bill.
     if (!done) Navigator.of(context).pop();
@@ -262,9 +337,18 @@ class _NewBillScreenState extends State<NewBillScreen> {
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
+        actions: [
+          IconButton(
+            key: const Key('loose-item-button'),
+            tooltip: t('Item not in the list'),
+            icon: const Icon(Icons.add_box_outlined),
+            onPressed: _addLoose,
+          ),
+        ],
       ),
       body: Column(
         children: [
+          if (_held.isNotEmpty) _ticketTabs(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Card(
@@ -372,19 +456,24 @@ class _NewBillScreenState extends State<NewBillScreen> {
     if (items.isEmpty) {
       return EmptyNote(
         _products.isEmpty
-            ? t('No items yet. Add products on the web app and pull to refresh.')
+            ? t(
+                'No items yet. Add them under More, Items and prices, then pull to refresh.',
+              )
             : t('No item matches your search.'),
         icon: Icons.inventory_2_outlined,
       );
     }
+    final best = _bestSellers;
+    final head = best.isEmpty ? 0 : 1;
     return RefreshIndicator(
       onRefresh: () => _load(full: true),
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        itemCount: items.length,
+        itemCount: items.length + head,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (context, i) {
-          final p = items[i];
+          if (i < head) return _bestGrid(best);
+          final p = items[i - head];
           final id = int.tryParse('${p['id']}') ?? 0;
           final qty = _cart.qtyOf(id);
           final stock = toNum(p['available_stock']);
@@ -444,30 +533,216 @@ class _NewBillScreenState extends State<NewBillScreen> {
         child: Row(
           children: [
             Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    plural(count, '{n} item', '{n} items'),
-
-                    style: const TextStyle(color: AppColors.muted),
+              child: InkWell(
+                key: const Key('open-bill'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: _openBill,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              plural(count, '{n} item', '{n} items'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: AppColors.muted),
+                            ),
+                          ),
+                          Flexible(
+                            child: Text(
+                              ' · ${t('See bill')}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          inr(_cart.total),
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    inr(_cart.total),
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              key: const Key('hold-bill'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(64, 56),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.primary),
+              ),
+              onPressed: _hold,
+              child: Text(t('Hold')),
+            ),
+            const SizedBox(width: 8),
             SizedBox(
-              width: 170,
+              width: 130,
               child: FilledButton(onPressed: _charge, child: Text(t('Charge'))),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// One tab for each bill on hold, plus the bill being made now.
+  Widget _ticketTabs() {
+    final tickets = [..._held, _ticket]
+      ..sort((a, b) => a.number.compareTo(b.number));
+    return SizedBox(
+      height: 50,
+      child: ListView(
+        key: const Key('held-bills'),
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        children: [
+          for (final b in tickets)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(
+                  b.cart.isEmpty
+                      ? t('Bill {n}', {'n': b.number})
+                      : t('Bill {n} · {amount}', {
+                          'n': b.number,
+                          'amount': inr(b.cart.total),
+                        }),
+                ),
+                avatar: b == _ticket
+                    ? null
+                    : const Icon(Icons.pause_circle_outline_rounded, size: 18),
+                selected: b == _ticket,
+                showCheckmark: false,
+                onSelected: (_) => b == _ticket ? null : _open(b),
+              ),
+            ),
+          if (!_cart.isEmpty)
+            ActionChip(
+              avatar: const Icon(Icons.add_rounded, size: 18),
+              label: Text(t('New')),
+              onPressed: _hold,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The shop's best sellers as big tiles: one tap adds one.
+  Widget _bestGrid(List<Map<String, dynamic>> best) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        key: const Key('best-sellers'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+            child: Text(
+              t('Sells most'),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.muted,
+              ),
+            ),
+          ),
+          LayoutBuilder(
+            builder: (context, box) {
+              const gap = 8.0;
+              final w = (box.maxWidth - gap * 2) / 3;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final p in best) SizedBox(width: w, child: _bestTile(p)),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+            child: Text(
+              t('All items'),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.muted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bestTile(Map<String, dynamic> p) {
+    final id = int.tryParse('${p['id']}') ?? 0;
+    final qty = _cart.qtyOf(id);
+    return Material(
+      color: qty > 0 ? AppColors.primarySoft : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: qty > 0 ? AppColors.primary : AppColors.line),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => setState(() => _cart.add(p)),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: SizedBox(
+            height: 64,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    '${p['name']}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        inr(p['price']),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: AppColors.muted),
+                      ),
+                    ),
+                    if (qty > 0)
+                      Text(
+                        '×${qtyText(qty)}',
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
