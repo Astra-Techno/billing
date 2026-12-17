@@ -1,3 +1,5 @@
+import 'package:ai_billing/core/counter.dart';
+
 import 'dart:convert';
 
 import 'package:ai_billing/core/api.dart';
@@ -67,6 +69,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
+    HeldBills.reset();
   });
 
   for (final (label, size, ratio) in const [

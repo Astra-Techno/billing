@@ -195,7 +195,7 @@ const tamilStrings = <String, String>{
   'Scan barcode': 'பார்கோடை ஸ்கேன் செய்',
   'Clear': 'அழி',
   'No internet. Showing items saved {when}. Cash, UPI and card sales are kept on the phone and sent later.': 'இணையம் இல்லை. {when} சேமித்த பொருட்கள் காட்டப்படுகின்றன. ரொக்கம், UPI, கார்டு விற்பனைகள் போனில் வைக்கப்பட்டு பின்னர் அனுப்பப்படும்.',
-  'No items yet. Add products on the web app and pull to refresh.': 'இன்னும் பொருட்கள் இல்லை. வெப் ஆப்பில் பொருட்களைச் சேர்த்து, புதுப்பிக்க கீழே இழுங்கள்.',
+  'No items yet. Add them under More, Items and prices, then pull to refresh.': 'இன்னும் பொருட்கள் இல்லை. மேலும் > பொருட்களும் விலைகளும் பகுதியில் சேர்த்து, புதுப்பிக்க கீழே இழுங்கள்.',
   'No item matches your search.': 'உங்கள் தேடலுக்கு பொருள் இல்லை.',
   '{n} in stock': 'கையிருப்பு {n}',
   '{n} item': '{n} பொருள்',
@@ -217,7 +217,7 @@ const tamilStrings = <String, String>{
   'Card': 'கார்டு',
   'Bank': 'வங்கி',
   'Cheque': 'காசோலை',
-  'Add your shop UPI ID on the web app (Settings > Business) to show a QR here. You can still take UPI and tap Complete sale.': 'இங்கே QR காட்ட, வெப் ஆப்பில் (Settings > Business) உங்கள் கடையின் UPI ID-ஐச் சேர்க்கவும். இப்போதும் UPI வாங்கி விற்பனையை முடி-ஐத் தட்டலாம்.',
+  'Add your shop UPI ID under More, Settings, Payment details to show a QR here. You can still take UPI and tap Complete sale.': 'இங்கே QR காட்ட, மேலும் > அமைப்புகள் > பணம் பெறும் விவரங்கள் பகுதியில் உங்கள் கடையின் UPI ID-ஐச் சேர்க்கவும். இப்போதும் UPI வாங்கி விற்பனையை முடி-ஐத் தட்டலாம்.',
   'Scan with any UPI app to pay {amount}':
       '{amount} செலுத்த எந்த UPI ஆப்பிலும் ஸ்கேன் செய்யுங்கள்',
   'Keep on phone, send later': 'போனில் வை, பின்னர் அனுப்பு',
@@ -1201,4 +1201,61 @@ const tamilStrings = <String, String>{
   'Shops they work in': 'அவர்கள் வேலை செய்யும் கடைகள்',
   'Tick none to let them work in every shop.':
       'எல்லாக் கடைகளிலும் வேலை செய்ய எதையும் தேர்வு செய்ய வேண்டாம்.',
+  // Counter: fix the bill, hold bills, cash change, WhatsApp, setup list
+  'Your bill': 'உங்கள் பில்',
+  'Tap a line to change it.': 'மாற்ற ஒரு வரியைத் தட்டுங்கள்.',
+  'price changed': 'விலை மாற்றப்பட்டது',
+  'not in list': 'பட்டியலில் இல்லை',
+  'Item not in the list': 'பட்டியலில் இல்லாத பொருள்',
+  'Discount on bill': 'பில்லுக்குத் தள்ளுபடி',
+  'To pay': 'செலுத்த வேண்டியது',
+  'Type a quantity, like 2 or 0.5.':
+      'அளவைத் தட்டச்சு செய்யுங்கள், எ.கா. 2 அல்லது 0.5.',
+  'Type a price, like 45.': 'விலையைத் தட்டச்சு செய்யுங்கள், எ.கா. 45.',
+  '0 takes it off the bill': '0 என்றால் பில்லில் இருந்து நீக்கப்படும்',
+  'Price each': 'ஒன்றின் விலை',
+  'Includes {rate}% GST': '{rate}% GST உட்பட',
+  '{rate}% GST is added': '{rate}% GST கூடுதலாகச் சேரும்',
+  'Type the amount, like 120.': 'தொகையைத் தட்டச்சு செய்யுங்கள், எ.கா. 120.',
+  'Loose item': 'உதிரிப் பொருள்',
+  'Amount': 'தொகை',
+  'What the customer pays, GST included':
+      'வாடிக்கையாளர் செலுத்துவது, GST உட்பட',
+  'Add to bill': 'பில்லில் சேர்',
+  'Type the amount, like 20.': 'தொகையைத் தட்டச்சு செய்யுங்கள், எ.கா. 20.',
+  'The discount can be up to {amount}.':
+      'தள்ளுபடி அதிகபட்சம் {amount} வரை இருக்கலாம்.',
+  'Amount off': 'குறைக்கும் தொகை',
+  'Taken off the total the customer pays':
+      'வாடிக்கையாளர் செலுத்தும் மொத்தத்தில் இருந்து குறைக்கப்படும்',
+  'Bill on hold. Tap it at the top to go back to it.':
+      'பில் நிறுத்தி வைக்கப்பட்டது. அதற்குத் திரும்ப மேலே அதைத் தட்டுங்கள்.',
+  'See bill': 'பில்லைப் பார்',
+  'Hold': 'நிறுத்து',
+  'Bill {n}': 'பில் {n}',
+  'Bill {n} · {amount}': 'பில் {n} · {amount}',
+  'New': 'புதியது',
+  'Sells most': 'அதிகம் விற்பவை',
+  'All items': 'எல்லாப் பொருட்களும்',
+  'Cash received': 'பெற்ற ரொக்கம்',
+  'Give back {amount}': 'திருப்பித் தர வேண்டியது {amount}',
+  '{amount} more to collect': 'இன்னும் {amount} வாங்க வேண்டும்',
+  'Send on WhatsApp': 'WhatsApp-ல் அனுப்பு',
+  'Send on WhatsApp (pick a contact)':
+      'WhatsApp-ல் அனுப்பு (தொடர்பைத் தேர்ந்தெடுங்கள்)',
+  'Add shop address and phone': 'கடை முகவரி, தொலைபேசியைச் சேர்க்கவும்',
+  'Shown at the top of every bill': 'ஒவ்வொரு பில்லின் மேலும் வரும்',
+  'Add your items and prices': 'உங்கள் பொருட்களையும் விலைகளையும் சேர்க்கவும்',
+  'So the counter can find them': 'கவுண்டரில் அவற்றைக் கண்டுபிடிக்க',
+  'Add your UPI ID': 'உங்கள் UPI ID-ஐச் சேர்க்கவும்',
+  'Customers scan a QR to pay':
+      'வாடிக்கையாளர்கள் QR-ஐ ஸ்கேன் செய்து செலுத்துவார்கள்',
+  'Connect a bill printer': 'பில் பிரிண்டரை இணைக்கவும்',
+  'Optional: print a slip for each sale':
+      'விருப்பம்: ஒவ்வொரு விற்பனைக்கும் சீட்டு அச்சிடலாம்',
+  'Get your shop ready': 'உங்கள் கடையைத் தயார் செய்யுங்கள்',
+  '{done} of {all} done': '{all}-ல் {done} முடிந்தது',
+  'Hide this list': 'இந்தப் பட்டியலை மறை',
+  'Type the cash the customer gave':
+      'வாடிக்கையாளர் தந்த ரொக்கத்தைத் தட்டச்சு செய்யுங்கள்',
 };

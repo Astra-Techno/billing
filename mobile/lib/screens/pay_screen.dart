@@ -29,6 +29,53 @@ class _PayScreenState extends State<PayScreen> {
   String? _upiId;
   String _shopName = '';
 
+  /// Cash the customer handed over, as typed on the keypad.
+  String _cash = '';
+
+  double? get _received => _cash.isEmpty ? null : double.tryParse(_cash);
+
+  /// What to give back, when cash covers the bill.
+  double? get _change {
+    final r = _received;
+    final total = widget.draft.cart.total;
+    if (_method != 'cash' || r == null || r < total) return null;
+    return r - total;
+  }
+
+  BillDoneScreen _done({
+    required int invoiceId,
+    required String? number,
+    required double total,
+    required bool paid,
+    QueuedBill? pending,
+  }) => BillDoneScreen(
+    invoiceId: invoiceId,
+    number: number,
+    total: total,
+    paid: paid,
+    customer: widget.draft.customerName,
+    pending: pending,
+    shopName: _shopName,
+    upiId: _upiId,
+    change: paid ? _change : null,
+    method: paid ? _method : null,
+    itemCount: widget.draft.cart.itemCount,
+    customerMobile: '${widget.draft.client?['mobile'] ?? ''}',
+  );
+
+  void _key(String k) {
+    setState(() {
+      if (k == 'back') {
+        if (_cash.isNotEmpty) _cash = _cash.substring(0, _cash.length - 1);
+      } else if (_cash.length < 7) {
+        _cash = (_cash == '0' ? '' : _cash) + k;
+        if (_cash.startsWith('0') && _cash.length > 1) {
+          _cash = _cash.replaceFirst(RegExp(r'^0+'), '');
+        }
+      }
+    });
+  }
+
   /// The last attempt failed for want of a connection, so the sale can be
   /// kept on the phone instead.
   bool _canSaveOffline = false;
@@ -128,12 +175,11 @@ class _PayScreenState extends State<PayScreen> {
       notifyBillsChanged();
       final done = await nav.push<bool>(
         MaterialPageRoute(
-          builder: (_) => BillDoneScreen(
+          builder: (_) => _done(
             invoiceId: int.tryParse('${data['invoice_id']}') ?? 0,
             number: data['number']?.toString(),
             total: toNum(data['total'] ?? widget.draft.cart.total),
             paid: true,
-            customer: widget.draft.customerName,
           ),
         ),
       );
@@ -199,15 +245,12 @@ class _PayScreenState extends State<PayScreen> {
     _body = null;
     final done = await nav.push<bool>(
       MaterialPageRoute(
-        builder: (_) => BillDoneScreen(
+        builder: (_) => _done(
           invoiceId: 0,
           number: null,
           total: cart.total,
           paid: true,
-          customer: widget.draft.customerName,
           pending: bill,
-          shopName: _shopName,
-          upiId: _upiId,
         ),
       ),
     );
@@ -234,12 +277,11 @@ class _PayScreenState extends State<PayScreen> {
       notifyBillsChanged();
       final done = await nav.push<bool>(
         MaterialPageRoute(
-          builder: (_) => BillDoneScreen(
+          builder: (_) => _done(
             invoiceId: id,
             number: (sent['number'] ?? created['number'])?.toString(),
             total: toNum(created['total'] ?? widget.draft.cart.total),
             paid: false,
-            customer: widget.draft.customerName,
           ),
         ),
       );
@@ -309,6 +351,39 @@ class _PayScreenState extends State<PayScreen> {
                 ),
             ],
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.dangerSoft,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: AppColors.danger),
+              ),
+            ),
+            if (_canSaveOffline) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                key: const Key('save-offline'),
+                onPressed: _busy ? null : _saveOffline,
+                icon: const Icon(Icons.cloud_upload_outlined),
+                label: Text(t('Keep on phone, send later')),
+              ),
+            ],
+          ],
+          if (_method == 'cash') ...[
+            const SizedBox(height: 16),
+            _CashPanel(
+              total: total,
+              typed: _cash,
+              change: _change,
+              onKey: _key,
+              onQuick: (v) => setState(() => _cash = v.toStringAsFixed(0)),
+            ),
+          ],
           if (_method == 'upi') ...[
             const SizedBox(height: 16),
             Card(
@@ -317,7 +392,7 @@ class _PayScreenState extends State<PayScreen> {
                 child: _upiId == null
                     ? Text(
                         t(
-                          'Add your shop UPI ID on the web app (Settings > Business) to show a QR here. '
+                          'Add your shop UPI ID under More, Settings, Payment details to show a QR here. '
                           'You can still take UPI and tap Complete sale.',
                         ),
                         style: TextStyle(color: AppColors.muted),
@@ -345,29 +420,6 @@ class _PayScreenState extends State<PayScreen> {
                       ),
               ),
             ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.dangerSoft,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                _error!,
-                style: const TextStyle(color: AppColors.danger),
-              ),
-            ),
-            if (_canSaveOffline) ...[
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                key: const Key('save-offline'),
-                onPressed: _busy ? null : _saveOffline,
-                icon: const Icon(Icons.cloud_upload_outlined),
-                label: Text(t('Keep on phone, send later')),
-              ),
-            ],
           ],
         ],
       ),
@@ -401,6 +453,162 @@ class _PayScreenState extends State<PayScreen> {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Notes a customer is likely to hand over for [total]: the exact amount
+/// and the next round amounts above it.
+List<double> quickCash(double total) {
+  final out = <double>{total.ceilToDouble()};
+  for (final step in [10, 50, 100, 500, 2000]) {
+    final v = (total / step).ceil() * step.toDouble();
+    if (v > total) out.add(v);
+  }
+  final list = out.toList()..sort();
+  return list.take(4).toList();
+}
+
+/// Type the cash handed over and see what to give back.
+class _CashPanel extends StatelessWidget {
+  const _CashPanel({
+    required this.total,
+    required this.typed,
+    required this.change,
+    required this.onKey,
+    required this.onQuick,
+  });
+
+  final double total;
+  final String typed;
+  final double? change;
+  final ValueChanged<String> onKey;
+  final ValueChanged<double> onQuick;
+
+  @override
+  Widget build(BuildContext context) {
+    final received = typed.isEmpty ? null : double.tryParse(typed);
+    final short = received != null && received < total
+        ? total - received
+        : null;
+    return Card(
+      key: const Key('cash-panel'),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    t('Cash received'),
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Text(
+                  received == null ? '₹ —' : inr(received),
+                  key: const Key('cash-received'),
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            // Always there, so the keypad never moves while typing.
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: change != null
+                    ? AppColors.successSoft
+                    : short != null
+                    ? AppColors.warnSoft
+                    : AppColors.bg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                change != null
+                    ? t('Give back {amount}', {'amount': inr(change)})
+                    : short != null
+                    ? t('{amount} more to collect', {'amount': inr(short)})
+                    : t('Type the cash the customer gave'),
+                key: const Key('cash-change'),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: change != null || short != null ? 18 : 15,
+                  fontWeight: change != null || short != null
+                      ? FontWeight.w800
+                      : FontWeight.w600,
+                  color: change != null
+                      ? AppColors.success
+                      : short != null
+                      ? AppColors.warn
+                      : AppColors.muted,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final v in quickCash(total))
+                  ActionChip(label: Text(inr(v)), onPressed: () => onQuick(v)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            for (final row in const [
+              ['1', '2', '3'],
+              ['4', '5', '6'],
+              ['7', '8', '9'],
+              ['00', '0', 'back'],
+            ])
+              Row(
+                children: [
+                  for (final k in row)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(3),
+                        child: SizedBox(
+                          height: 48,
+                          child: TextButton(
+                            key: Key('cash-key-$k'),
+                            style: TextButton.styleFrom(
+                              backgroundColor: AppColors.bg,
+                              foregroundColor: AppColors.ink,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () => onKey(k),
+                            child: k == 'back'
+                                ? Icon(
+                                    Icons.backspace_outlined,
+                                    semanticLabel: t('Delete'),
+                                  )
+                                : Text(
+                                    k,
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+          ],
         ),
       ),
     );

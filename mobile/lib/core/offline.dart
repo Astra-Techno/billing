@@ -304,6 +304,13 @@ Uint8List pendingReceipt(
         paperMoney(toNum(l['amount'])),
       );
   }
+  // A discount on the whole bill is the gap between the lines and the total.
+  if (bill.body['discount_type'] == 'amount' &&
+      toNum(bill.body['discount_value']) > 0) {
+    final lines = bill.lines.fold<double>(0, (s, l) => s + toNum(l['amount']));
+    final off = (lines - bill.total).roundToDouble();
+    if (off > 0) p.pair('Discount', '-${paperMoney(off)}');
+  }
   p
     ..line(EscPos.rule)
     ..pair('TOTAL', paperMoney(bill.total), bold: true)

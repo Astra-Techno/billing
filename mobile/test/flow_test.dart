@@ -1,3 +1,4 @@
+import 'package:ai_billing/core/counter.dart';
 import 'package:ai_billing/core/api.dart';
 import 'package:ai_billing/core/local_store.dart';
 import 'package:ai_billing/core/session.dart';
@@ -14,6 +15,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
+    HeldBills.reset();
   });
 
   for (final (label, size, ratio) in const [
