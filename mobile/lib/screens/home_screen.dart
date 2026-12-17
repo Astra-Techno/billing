@@ -7,6 +7,7 @@ import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'bill_detail_screen.dart';
+import 'setup_checklist.dart';
 import 'waiting_bills_screen.dart';
 import '../core/strings.dart';
 
@@ -220,6 +221,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              const SetupChecklist(),
               SectionTitle(
                 t('Recent bills'),
                 action: t('See all'),

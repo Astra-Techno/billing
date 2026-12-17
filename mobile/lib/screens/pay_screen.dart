@@ -521,6 +521,41 @@ class _CashPanel extends StatelessWidget {
                 ),
               ],
             ),
+            // Always there, so the keypad never moves while typing.
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: change != null
+                    ? AppColors.successSoft
+                    : short != null
+                    ? AppColors.warnSoft
+                    : AppColors.bg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                change != null
+                    ? t('Give back {amount}', {'amount': inr(change)})
+                    : short != null
+                    ? t('{amount} more to collect', {'amount': inr(short)})
+                    : t('Type the cash the customer gave'),
+                key: const Key('cash-change'),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: change != null || short != null ? 18 : 15,
+                  fontWeight: change != null || short != null
+                      ? FontWeight.w800
+                      : FontWeight.w600,
+                  color: change != null
+                      ? AppColors.success
+                      : short != null
+                      ? AppColors.warn
+                      : AppColors.muted,
+                ),
+              ),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -573,33 +608,6 @@ class _CashPanel extends StatelessWidget {
                     ),
                 ],
               ),
-            if (change != null || short != null) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: change != null
-                      ? AppColors.successSoft
-                      : AppColors.warnSoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  change != null
-                      ? t('Give back {amount}', {'amount': inr(change)})
-                      : t('{amount} more to collect', {'amount': inr(short)}),
-                  key: const Key('cash-change'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: change != null ? AppColors.success : AppColors.warn,
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),
