@@ -483,6 +483,10 @@ void main() {
 
   testWidgets('More shows Admin only to platform admins', (tester) async {
     await pumpOffice(tester, const MoreScreen(), role: 'owner');
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('more-settings')),
+      300,
+    );
     expect(find.byKey(const Key('more-settings')), findsOneWidget);
     expect(find.byKey(const Key('more-switch-shop')), findsOneWidget);
     expect(find.byKey(const Key('more-admin')), findsNothing);

@@ -472,6 +472,14 @@ const tamilStrings = <String, String>{
   'Low or out': 'குறைவு அல்லது இல்லை',
   'No item keeps a stock count yet. Turn on Keep count of stock in an item.': 'எந்தப் பொருளுக்கும் இன்னும் ஸ்டாக் கணக்கு இல்லை. ஒரு பொருளில் ஸ்டாக் எண்ணிக்கையை வை என்பதை இயக்குங்கள்.',
   'Nothing is running low.': 'எதுவும் குறைவாக இல்லை.',
+  'Everyday work': 'தினசரி வேலை',
+  'Shop and app': 'கடை மற்றும் ஆப்',
+  'At the counter': 'கவுண்டரில்',
+  'Find an item by name or code':
+      'பெயர் அல்லது குறியீட்டால் பொருளைத் தேடுங்கள்',
+  'No item matches that.': 'அதற்குப் பொருந்தும் பொருள் இல்லை.',
+  'Could not load the stock. Try again.':
+      'ஸ்டாக்கைக் காட்ட முடியவில்லை. மீண்டும் முயலுங்கள்.',
   'No stock has moved yet.': 'இன்னும் எந்த ஸ்டாக்கும் நகரவில்லை.',
   'No stock moved between places yet.':
       'இடங்களுக்கு இடையே இன்னும் ஸ்டாக் நகர்த்தப்படவில்லை.',

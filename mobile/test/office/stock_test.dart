@@ -252,6 +252,56 @@ void main() {
     ]);
   });
 
+  testWidgets('thousands of items open fast, and one can be found', (
+    tester,
+  ) async {
+    // 3,000 items in two places. The page used to build all 6,000 rows at
+    // once, and again on every tap, which froze phones.
+    final rows = [
+      for (var i = 0; i < 3000; i++)
+        for (final l in [1, 2])
+          {
+            'product_id': i,
+            'name': 'Item $i',
+            'sku': 'SKU$i',
+            'unit': 'Nos',
+            'reorder_level': 5,
+            'quantity': i % 9,
+            'location_id': l,
+            'location_name': l == 1 ? 'Main shop' : 'Back godown',
+          },
+    ];
+    final server = OfficeServer()
+      ..on(
+        'task/Inventory/overview',
+        (_) => {
+          ...overview,
+          'stock': rows,
+          'summary': {'products': 3000, 'low': 1200, 'out': 700, 'value': 0},
+        },
+      );
+    await pumpOffice(tester, const StockScreen(), server: server);
+    expect(find.text('3000'), findsOneWidget);
+    expect(
+      find.byType(ListTile, skipOffstage: false).evaluate().length,
+      lessThan(60),
+      reason: 'only the rows on screen are built',
+    );
+
+    await tester.enterText(find.byKey(const Key('stock-search')), 'item 2999');
+    await tester.pumpAndSettle();
+    expect(find.text('Item 2999'), findsNWidgets(2));
+    expect(find.text('Item 1'), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('stock-search')), 'sku12');
+    await tester.pumpAndSettle();
+    expect(find.text('Item 12'), findsNWidgets(2));
+
+    await tester.enterText(find.byKey(const Key('stock-search')), 'no such');
+    await tester.pumpAndSettle();
+    expect(find.text('No item matches that.'), findsOneWidget);
+  });
+
   testWidgets('add a godown', (tester) async {
     final server = OfficeServer()
       ..on('task/Inventory/overview', (_) => overview)

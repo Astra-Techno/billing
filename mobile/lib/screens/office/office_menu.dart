@@ -183,3 +183,99 @@ class OfficeMenu extends StatelessWidget {
     ],
   );
 }
+
+/// The office pages a shop opens most, as big buttons at the top of More,
+/// so day-to-day work comes before the settings.
+const everydayKeys = [
+  'office-products',
+  'office-stock',
+  'office-purchases',
+  'office-expenses',
+  'office-reports',
+  'office-quotes',
+];
+
+/// Short names for the big buttons, which have less room than a list row.
+String Function() _shortTitle(OfficeLink l) => switch (l.key) {
+  'office-products' => () => t('Items'),
+  'office-purchases' => () => t('Purchases'),
+  _ => l.title,
+};
+
+class EverydayShortcuts extends StatelessWidget {
+  const EverydayShortcuts({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final byKey = {
+      for (final (_, links) in officeGroups())
+        for (final l in links) l.key: l,
+    };
+    final links = [for (final k in everydayKeys) byKey[k]!];
+    // Rows of three that grow with the text (Tamil names run longer), not a
+    // grid of fixed boxes, and nothing here scrolls on its own.
+    return Column(
+      children: [
+        for (var i = 0; i < links.length; i += 3)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = i; j < i + 3; j++) ...[
+                    if (j > i) const SizedBox(width: 10),
+                    Expanded(
+                      child: j < links.length
+                          ? _Shortcut(links[j])
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Shortcut extends StatelessWidget {
+  const _Shortcut(this.link);
+
+  final OfficeLink link;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    key: Key('quick-${link.key.replaceFirst('office-', '')}'),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () =>
+          Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => link.open())),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(link.icon, color: AppColors.primary),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _shortTitle(link)(),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

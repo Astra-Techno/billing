@@ -207,7 +207,8 @@ class FakeServer {
         openShift ??= {
           'id': 41,
           'source': 'phone',
-          'opened_at': '2026-12-16 09:30:00',
+          // Today at 9:30, so the screen shows a time and not a date.
+          'opened_at': '${_today()} 09:30:00',
           'opening_cash': b['opening_cash'],
           'invoice_count': 0,
           'cash_sales': 0,
@@ -264,4 +265,11 @@ class FakeServer {
       404,
     );
   }
+}
+
+/// Today as yyyy-mm-dd on this computer's clock.
+String _today() {
+  final d = DateTime.now();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${d.year}-${two(d.month)}-${two(d.day)}';
 }
