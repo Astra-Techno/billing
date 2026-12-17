@@ -1,0 +1,1 @@
+import{C as e,L as t,T as n}from"./runtime-core.esm-bundler-CVFjXn28.js";import{l as r}from"./index-CUY8dMbi.js";function i(i,{listRouteName:a}={}){let o=r();n(()=>i()),e(()=>i()),a&&t(()=>o.name,e=>{e===a&&i()})}export{i as t};

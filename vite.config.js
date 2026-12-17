@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [vue()],
   build: {
     outDir: 'public_html',
+    // scripts/prerender.mjs reads this to link each public page's CSS.
+    manifest: true,
   },
   server: {
     proxy: {

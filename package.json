@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "build:offline": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/Build.ps1",
     "test:offline": "vite build --outDir desktop/web && node desktop/test-offline.mjs",

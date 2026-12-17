@@ -2,11 +2,15 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useBusinessStore } from '../stores/business'
 import { isChunkLoadError, reloadForStaleChunk } from '../utils/chunkReload'
+import { applyHead } from '../seo/head'
 
 const routes = [
   // Public website — accessible without an account
   { path: '/about', name: 'PublicHome', component: () => import('../views/public/PublicHome.vue') },
   { path: '/help', name: 'Help', component: () => import('../views/help/Help.vue') },
+  { path: '/contact', name: 'Contact', component: () => import('../views/public/Contact.vue') },
+  { path: '/privacy', name: 'Privacy', component: () => import('../views/public/Privacy.vue') },
+  { path: '/terms', name: 'Terms', component: () => import('../views/public/Terms.vue') },
 
   // Auth
   { path: '/login',    name: 'Login',    component: () => import('../views/auth/Login.vue'),    meta: { guest: true } },
@@ -188,6 +192,9 @@ router.beforeEach(async (to) => {
     if (action && !can(`${permission}.${action}`)) return { name: 'Dashboard' }
   }
 })
+
+// Each public page sets its own title, description and canonical link.
+router.afterEach((to) => { if (!window.__BILLING_DESKTOP__) applyHead(to) })
 
 router.onError((error) => {
   if (isChunkLoadError(error)) reloadForStaleChunk()

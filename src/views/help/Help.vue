@@ -16,14 +16,6 @@ function goToHash(hash) {
 }
 
 onMounted(() => {
-  document.title = 'AI Billing Help | GST, POS, Stock & Invoice Guides'
-  let description = document.querySelector('meta[name="description"]')
-  if (!description) {
-    description = document.createElement('meta')
-    description.name = 'description'
-    document.head.appendChild(description)
-  }
-  description.content = 'Free visual guides for AI Billing: GST setup, invoices, POS billing, inventory, purchases, reports, thermal printing and offline backup.'
   if (route.hash) setTimeout(() => goToHash(route.hash), 100)
 })
 watch(() => route.hash, (h) => goToHash(h))

@@ -13,7 +13,7 @@ RewriteRule ^ - [L]
     Header set Pragma "no-cache"
     Header set Expires "0"
   </If>
-  <FilesMatch "^index\.html$">
+  <FilesMatch "\.html$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
     Header set Pragma "no-cache"
     Header set Expires "0"
@@ -23,12 +23,26 @@ RewriteRule ^ - [L]
   </FilesMatch>
 </IfModule>
 
-# If the request is for an existing file or directory, serve it directly
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
+# Addresses that match nothing get a real "404 Not Found", so search engines
+# don't list made-up addresses as copies of the home page.
+ErrorDocument 404 /404.html
 
-# Otherwise send everything to index.html (Vue Router handles it)
-RewriteRule ^ index.html [L,E=spa_html:1]
+# Public website pages are served as pre-rendered HTML (scripts/prerender.mjs),
+# so crawlers that don't run JavaScript can read them. The app takes over in
+# the browser as usual.
+RewriteRule ^(about|help|contact|privacy|terms)/?$ prerender/$1.html [L,E=spa_html:1]
+
+# If the request is for an existing file or directory, serve it directly
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# App screens go to index.html (Vue Router handles them). Keep this list in
+# step with src/router/index.js; src/seo/htaccess.test.js checks it.
+RewriteRule ^(|about|accept-invite|activation|admin|clients|contact|credit-notes|delivery-challans|expenses|gst-returns|help|inventory|invoices|locations|login|more|new|offline-backups|payroll|pos|print|privacy|products|purchase-orders|purchase-returns|purchases|quotes|register|reports|run|settings|shop|staff|terms|timesheets)(/.*)?$ index.html [L,E=spa_html:1]
+
+# Anything else does not exist.
+RewriteRule ^ - [R=404,L]
 
 <IfModule mod_headers.c>
   Header set Cache-Control "no-cache, no-store, must-revalidate" env=spa_html
