@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /print/
+Disallow: /prerender/
 
 Sitemap: https://billing.cloudkart24.com/sitemap.xml

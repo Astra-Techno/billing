@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://billing.cloudkart24.com/about</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -18,5 +18,29 @@
       <image:loc>https://billing.cloudkart24.com/store-owners/hardware-owner.jpg</image:loc>
       <image:caption>POS and stock software for an Indian hardware shop</image:caption>
     </image:image>
+  </url>
+  <url>
+    <loc>https://billing.cloudkart24.com/help</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://billing.cloudkart24.com/contact</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://billing.cloudkart24.com/privacy</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://billing.cloudkart24.com/terms</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>
 </urlset>
