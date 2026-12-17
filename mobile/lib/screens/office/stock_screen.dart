@@ -41,11 +41,19 @@ class _StockScreenState extends State<StockScreen> {
   int? _location;
   String _view = 'stock';
   String _show = 'all';
+  final _search = TextEditingController();
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -58,6 +66,12 @@ class _StockScreenState extends State<StockScreen> {
       if (mounted) setState(() => _data = data);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      // Anything else (an answer the app can't read) used to leave the
+      // spinner turning for ever. Show it with a way to try again instead.
+      if (mounted) {
+        setState(() => _error = t('Could not load the stock. Try again.'));
+      }
     }
   }
 
@@ -174,78 +188,106 @@ class _StockScreenState extends State<StockScreen> {
     );
   }
 
+  /// The page scrolls as one list, but only the rows on screen are built.
+  /// A shop with thousands of items used to build every row at once (and
+  /// again on every tap), which froze the phone for seconds.
   Widget _body() {
     final summary = (_data?['summary'] as Map?) ?? const {};
     final locations = _list('locations')
         .where((l) => toNum(l['active']) > 0)
         .toList();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-      children: [
-        Row(
-          children: [
-            _stat(t('Items'), '${summary['products'] ?? 0}', AppColors.ink),
-            _stat(t('Running low'), '${summary['low'] ?? 0}', AppColors.warn),
-            _stat(
-              t('Out of stock'),
-              '${summary['out'] ?? 0}',
-              AppColors.danger,
-            ),
-          ],
-        ),
-        if (summary['value'] != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              t('Stock worth {amount} at cost', {
-                'amount': inr(summary['value']),
-              }),
-              style: const TextStyle(color: AppColors.muted),
-            ),
-          ),
-        if (locations.length > 1) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
+    return CustomScrollView(
+      key: const Key('stock-list'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          sliver: SliverList.list(
             children: [
-              ChoiceChip(
-                label: Text(t('All places')),
-                selected: _location == null,
-                showCheckmark: false,
-                onSelected: (_) {
-                  setState(() => _location = null);
-                  _load();
-                },
+              Row(
+                children: [
+                  _stat(
+                    t('Items'),
+                    '${summary['products'] ?? 0}',
+                    AppColors.ink,
+                  ),
+                  _stat(
+                    t('Running low'),
+                    '${summary['low'] ?? 0}',
+                    AppColors.warn,
+                  ),
+                  _stat(
+                    t('Out of stock'),
+                    '${summary['out'] ?? 0}',
+                    AppColors.danger,
+                  ),
+                ],
               ),
-              for (final l in locations)
-                ChoiceChip(
-                  label: Text('${l['name']}'),
-                  selected: _location == int.tryParse('${l['id']}'),
-                  showCheckmark: false,
-                  onSelected: (_) {
-                    setState(() => _location = int.tryParse('${l['id']}'));
-                    _load();
-                  },
+              if (summary['value'] != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    t('Stock worth {amount} at cost', {
+                      'amount': inr(summary['value']),
+                    }),
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
                 ),
+              if (locations.length > 1) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: Text(t('All places')),
+                      selected: _location == null,
+                      showCheckmark: false,
+                      onSelected: (_) {
+                        setState(() => _location = null);
+                        _load();
+                      },
+                    ),
+                    for (final l in locations)
+                      ChoiceChip(
+                        label: Text('${l['name']}'),
+                        selected: _location == int.tryParse('${l['id']}'),
+                        showCheckmark: false,
+                        onSelected: (_) {
+                          setState(
+                            () => _location = int.tryParse('${l['id']}'),
+                          );
+                          _load();
+                        },
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 10),
+              SegmentedButton<String>(
+                segments: [
+                  ButtonSegment(value: 'stock', label: Text(t('Stock'))),
+                  ButtonSegment(value: 'moves', label: Text(t('Moves'))),
+                  ButtonSegment(
+                    value: 'transfers',
+                    label: Text(t('Transfers')),
+                  ),
+                ],
+                selected: {_view},
+                onSelectionChanged: (s) => setState(() => _view = s.first),
+              ),
+              const SizedBox(height: 10),
+              if (_view == 'stock') ..._stockFilters(),
             ],
           ),
-        ],
-        const SizedBox(height: 10),
-        SegmentedButton<String>(
-          segments: [
-            ButtonSegment(value: 'stock', label: Text(t('Stock'))),
-            ButtonSegment(value: 'moves', label: Text(t('Moves'))),
-            ButtonSegment(value: 'transfers', label: Text(t('Transfers'))),
-          ],
-          selected: {_view},
-          onSelectionChanged: (s) => setState(() => _view = s.first),
         ),
-        const SizedBox(height: 10),
-        ...switch (_view) {
-          'moves' => _moves(),
-          'transfers' => _transfers(),
-          _ => _stock(locations.length > 1 && _location == null),
-        },
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+          sliver: switch (_view) {
+            'moves' => _moves(),
+            'transfers' => _transfers(),
+            _ => _stock(locations.length > 1 && _location == null),
+          },
+        ),
       ],
     );
   }
@@ -275,69 +317,117 @@ class _StockScreenState extends State<StockScreen> {
     ),
   );
 
-  List<Widget> _stock(bool showPlace) {
-    var rows = _list('stock');
-    if (_show == 'low') {
-      rows = rows.where((r) {
-        final q = toNum(r['quantity']);
-        return q <= toNum(r['reorder_level']);
-      }).toList();
-    }
-    return [
-      Row(
-        children: [
-          ChoiceChip(
-            label: Text(t('Everything')),
-            selected: _show == 'all',
-            showCheckmark: false,
-            onSelected: (_) => setState(() => _show = 'all'),
-          ),
-          const SizedBox(width: 8),
-          ChoiceChip(
-            key: const Key('stock-low'),
-            label: Text(t('Low or out')),
-            selected: _show == 'low',
-            showCheckmark: false,
-            onSelected: (_) => setState(() => _show = 'low'),
-          ),
-        ],
+  /// Rows in a white card, built only as they scroll into view.
+  Widget _rows(int count, Widget Function(int i) row) => DecoratedSliver(
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: AppColors.line),
+    ),
+    sliver: SliverPadding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      sliver: SliverList.builder(
+        itemCount: count,
+        itemBuilder: (_, i) => row(i),
       ),
-      const SizedBox(height: 8),
-      if (rows.isEmpty)
-        EmptyNote(
-          _list('stock').isEmpty
-              ? t(
-                  'No item keeps a stock count yet. Turn on Keep count of '
-                  'stock in an item.',
-                )
-              : t('Nothing is running low.'),
-          icon: Icons.inventory_2_outlined,
-        )
-      else
-        Card(
-          child: Column(
-            children: [
-              for (final r in rows)
-                ListTile(
-                  key: Key('stock-${r['product_id']}-${r['location_id']}'),
-                  onTap: () => _adjust(r),
-                  title: Text(
-                    '${r['name']}',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    [
-                      if (showPlace) '${r['location_name']}',
-                      if ('${r['sku'] ?? ''}'.isNotEmpty) '${r['sku']}',
-                    ].join(' · '),
-                    style: const TextStyle(color: AppColors.muted),
-                  ),
-                  trailing: _qtyBadge(r),
-                ),
-            ],
-          ),
+    ),
+  );
+
+  Widget _empty(String text, {IconData icon = Icons.receipt_long_outlined}) =>
+      SliverToBoxAdapter(child: EmptyNote(text, icon: icon));
+
+  /// Everything / Low or out, and a box to find an item by name or code.
+  List<Widget> _stockFilters() => [
+    Row(
+      children: [
+        ChoiceChip(
+          label: Text(t('Everything')),
+          selected: _show == 'all',
+          showCheckmark: false,
+          onSelected: (_) => setState(() => _show = 'all'),
         ),
+        const SizedBox(width: 8),
+        ChoiceChip(
+          key: const Key('stock-low'),
+          label: Text(t('Low or out')),
+          selected: _show == 'low',
+          showCheckmark: false,
+          onSelected: (_) => setState(() => _show = 'low'),
+        ),
+      ],
+    ),
+    const SizedBox(height: 8),
+    TextField(
+      key: const Key('stock-search'),
+      controller: _search,
+      onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+      decoration: InputDecoration(
+        hintText: t('Find an item by name or code'),
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: t('Clear'),
+                onPressed: () => setState(() {
+                  _search.clear();
+                  _query = '';
+                }),
+                icon: const Icon(Icons.close_rounded),
+              ),
+      ),
+    ),
+    const SizedBox(height: 8),
+  ];
+
+  /// The stock rows that match the chips and the search box.
+  List<Map<String, dynamic>> stockRows() {
+    final q = _query;
+    return [
+      for (final r in _list('stock'))
+        if ((_show != 'low' ||
+                toNum(r['quantity']) <= toNum(r['reorder_level'])) &&
+            (q.isEmpty ||
+                '${r['name'] ?? ''}'.toLowerCase().contains(q) ||
+                '${r['sku'] ?? ''}'.toLowerCase().contains(q) ||
+                '${r['barcode'] ?? ''}'.toLowerCase().contains(q)))
+          r,
     ];
+  }
+
+  Widget _stock(bool showPlace) {
+    final rows = stockRows();
+    if (rows.isEmpty) {
+      return _empty(
+        _list('stock').isEmpty
+            ? t(
+                'No item keeps a stock count yet. Turn on Keep count of '
+                'stock in an item.',
+              )
+            : _query.isNotEmpty
+            ? t('No item matches that.')
+            : t('Nothing is running low.'),
+        icon: Icons.inventory_2_outlined,
+      );
+    }
+    return _rows(rows.length, (i) {
+      final r = rows[i];
+      return ListTile(
+        key: Key('stock-${r['product_id']}-${r['location_id']}'),
+        onTap: () => _adjust(r),
+        title: Text(
+          '${r['name']}',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          [
+            if (showPlace) '${r['location_name']}',
+            if ('${r['sku'] ?? ''}'.isNotEmpty) '${r['sku']}',
+          ].join(' · '),
+          style: const TextStyle(color: AppColors.muted),
+        ),
+        trailing: _qtyBadge(r),
+      );
+    });
   }
 
   Widget _qtyBadge(Map<String, dynamic> r) {
@@ -354,100 +444,81 @@ class _StockScreenState extends State<StockScreen> {
     );
   }
 
-  List<Widget> _moves() {
+  Widget _moves() {
     final rows = _list('movements');
-    if (rows.isEmpty) {
-      return [EmptyNote(t('No stock has moved yet.'))];
-    }
-    return [
-      Card(
-        child: Column(
-          children: [
-            for (final m in rows)
-              ListTile(
-                title: Text(
-                  '${m['product_name']}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  [
-                    moveKind('${m['movement_type']}'),
-                    '${m['location_name']}',
-                    shortDate('${m['occurred_at'] ?? ''}'.split(' ').first),
-                    if ('${m['note'] ?? ''}'.isNotEmpty) '${m['note']}',
-                  ].join(' · '),
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-                trailing: Text(
-                  '${toNum(m['quantity']) > 0 ? '+' : ''}${_qty(m['quantity'])}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: toNum(m['quantity']) > 0
-                        ? AppColors.success
-                        : AppColors.danger,
-                  ),
-                ),
-              ),
-          ],
+    if (rows.isEmpty) return _empty(t('No stock has moved yet.'));
+    return _rows(rows.length, (i) {
+      final m = rows[i];
+      return ListTile(
+        title: Text(
+          '${m['product_name']}',
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-      ),
-    ];
+        subtitle: Text(
+          [
+            moveKind('${m['movement_type']}'),
+            '${m['location_name']}',
+            shortDate('${m['occurred_at'] ?? ''}'.split(' ').first),
+            if ('${m['note'] ?? ''}'.isNotEmpty) '${m['note']}',
+          ].join(' · '),
+          style: const TextStyle(color: AppColors.muted),
+        ),
+        trailing: Text(
+          '${toNum(m['quantity']) > 0 ? '+' : ''}${_qty(m['quantity'])}',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: toNum(m['quantity']) > 0
+                ? AppColors.success
+                : AppColors.danger,
+          ),
+        ),
+      );
+    });
   }
 
-  List<Widget> _transfers() {
+  Widget _transfers() {
     final rows = _list('transfers');
     if (rows.isEmpty) {
-      return [
-        EmptyNote(
-          t('No stock moved between places yet.'),
-          icon: Icons.swap_horiz_rounded,
-        ),
-      ];
+      return _empty(
+        t('No stock moved between places yet.'),
+        icon: Icons.swap_horiz_rounded,
+      );
     }
-    return [
-      Card(
-        child: Column(
-          children: [
-            for (final tr in rows)
-              ListTile(
-                title: Text(
-                  '${tr['from_name']} → ${tr['to_name']}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  [
-                    '${tr['transfer_no']}',
-                    shortDate(tr['transfer_date']),
-                    switch ('${tr['status']}') {
-                      'draft' => t('Not sent yet'),
-                      'dispatched' => t('On the way'),
-                      'received' => t('Received'),
-                      final s => s,
-                    },
-                  ].join(' · '),
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-                trailing: switch ('${tr['status']}') {
-                  'draft' => TextButton(
-                    key: Key('transfer-send-${tr['id']}'),
-                    onPressed: () => _transferStep(tr, 'dispatchTransfer'),
-                    child: Text(t('Send')),
-                  ),
-                  'dispatched' => TextButton(
-                    key: Key('transfer-receive-${tr['id']}'),
-                    onPressed: () => _transferStep(tr, 'receiveTransfer'),
-                    child: Text(t('Receive')),
-                  ),
-                  _ => const Icon(
-                    Icons.check_circle_rounded,
-                    color: AppColors.success,
-                  ),
-                },
-              ),
-          ],
+    return _rows(rows.length, (i) {
+      final tr = rows[i];
+      return ListTile(
+        title: Text(
+          '${tr['from_name']} → ${tr['to_name']}',
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-      ),
-    ];
+        subtitle: Text(
+          [
+            '${tr['transfer_no']}',
+            shortDate(tr['transfer_date']),
+            switch ('${tr['status']}') {
+              'draft' => t('Not sent yet'),
+              'dispatched' => t('On the way'),
+              'received' => t('Received'),
+              final s => s,
+            },
+          ].join(' · '),
+          style: const TextStyle(color: AppColors.muted),
+        ),
+        trailing: switch ('${tr['status']}') {
+          'draft' => TextButton(
+            key: Key('transfer-send-${tr['id']}'),
+            onPressed: () => _transferStep(tr, 'dispatchTransfer'),
+            child: Text(t('Send')),
+          ),
+          'dispatched' => TextButton(
+            key: Key('transfer-receive-${tr['id']}'),
+            onPressed: () => _transferStep(tr, 'receiveTransfer'),
+            child: Text(t('Receive')),
+          ),
+          _ => const Icon(Icons.check_circle_rounded, color: AppColors.success),
+        },
+      );
+    });
   }
 }
 

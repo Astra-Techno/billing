@@ -82,70 +82,13 @@ class MoreScreen extends StatelessWidget {
               subtitle: Text(session.userName),
             ),
           ),
-          const SizedBox(height: 12),
+          // Day-to-day work first, so More doesn't open on settings.
+          _Heading(t('Everyday work')),
+          const EverydayShortcuts(),
+          _Heading(t('At the counter')),
           Card(
             child: Column(
               children: [
-                ListTile(
-                  key: const Key('more-settings'),
-                  leading: const Icon(
-                    Icons.settings_outlined,
-                    color: AppColors.primary,
-                  ),
-                  title: Text(t('Settings')),
-                  subtitle: Text(
-                    t('Shop details, team, counters and your password'),
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                  ),
-                ),
-                if (session.superAdmin)
-                  ListTile(
-                    key: const Key('more-admin'),
-                    leading: const Icon(
-                      Icons.admin_panel_settings_outlined,
-                      color: AppColors.primary,
-                    ),
-                    title: Text(t('Admin')),
-                    subtitle: Text(t('Every shop, user and desktop licence')),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const AdminScreen()),
-                    ),
-                  ),
-                ListTile(
-                  key: const Key('more-switch-shop'),
-                  leading: const Icon(
-                    Icons.storefront_outlined,
-                    color: AppColors.primary,
-                  ),
-                  title: Text(
-                    session.businesses.length > 1
-                        ? t('Switch shop')
-                        : t('Add a shop'),
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const BusinessPicker(inSheet: true),
-                    ),
-                  ),
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.open_in_browser_rounded,
-                    color: AppColors.primary,
-                  ),
-                  title: Text(t('Open the full web app')),
-                  subtitle: Text(t('Logo, print layouts and e-way bills')),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => launchUrl(
-                    webAppFor(session.api.baseUrl),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                ),
                 ListenableBuilder(
                   listenable: session.printer,
                   builder: (context, _) => ListTile(
@@ -212,6 +155,62 @@ class MoreScreen extends StatelessWidget {
                     );
                   },
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          const OfficeMenu(),
+          _Heading(t('Shop and app')),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  key: const Key('more-settings'),
+                  leading: const Icon(
+                    Icons.settings_outlined,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(t('Settings')),
+                  subtitle: Text(
+                    t('Shop details, team, counters and your password'),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                  ),
+                ),
+                if (session.superAdmin)
+                  ListTile(
+                    key: const Key('more-admin'),
+                    leading: const Icon(
+                      Icons.admin_panel_settings_outlined,
+                      color: AppColors.primary,
+                    ),
+                    title: Text(t('Admin')),
+                    subtitle: Text(t('Every shop, user and desktop licence')),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AdminScreen()),
+                    ),
+                  ),
+                ListTile(
+                  key: const Key('more-switch-shop'),
+                  leading: const Icon(
+                    Icons.storefront_outlined,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(
+                    session.businesses.length > 1
+                        ? t('Switch shop')
+                        : t('Add a shop'),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const BusinessPicker(inSheet: true),
+                    ),
+                  ),
+                ),
                 ListTile(
                   leading: const Icon(
                     Icons.devices_outlined,
@@ -235,11 +234,22 @@ class MoreScreen extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => chooseLanguage(context),
                 ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.open_in_browser_rounded,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(t('Open the full web app')),
+                  subtitle: Text(t('Logo, print layouts and e-way bills')),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => launchUrl(
+                    webAppFor(session.api.baseUrl),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 4),
-          const OfficeMenu(),
           const SizedBox(height: 12),
           Card(
             child: ListTile(
@@ -261,6 +271,25 @@ class MoreScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A small grey title over a group of rows on More.
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 16, 4, 6),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: AppColors.muted,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 }
 
 /// Asks which language to show and switches the whole app to it.

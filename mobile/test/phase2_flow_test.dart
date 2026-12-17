@@ -237,6 +237,8 @@ void main() {
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Signed-in devices'), 200);
+    await tester.ensureVisible(find.text('Signed-in devices'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Signed-in devices'));
     await tester.pumpAndSettle();
     expect(find.text('This phone'), findsOneWidget);

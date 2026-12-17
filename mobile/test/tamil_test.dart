@@ -120,6 +120,10 @@ void main() {
 
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('more-language')),
+      300,
+    );
     await tester.ensureVisible(find.byKey(const Key('more-language')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('more-language')));
@@ -166,6 +170,10 @@ void main() {
     // And back to English.
     await tester.tap(find.text('மேலும்').last);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('more-language')),
+      300,
+    );
     await tester.ensureVisible(find.byKey(const Key('more-language')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('more-language')));
