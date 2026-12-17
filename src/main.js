@@ -24,7 +24,12 @@ const app = createApp(App)
 app.config.globalProperties.window = window
 app.use(createPinia())
 app.use(router)
-app.mount('#app')
+// A public page served as pre-rendered HTML (see scripts/prerender.mjs) keeps
+// showing that HTML until its route is ready, so mounting swaps it for the
+// same page with no blank flash.
+const root = document.getElementById('app')
+if (root?.dataset.prerendered) router.isReady().catch(() => {}).finally(() => app.mount('#app'))
+else app.mount('#app')
 
 // Android WebView LTR fix — only run in WebView (CSS handles desktop)
 ;(function enforceLtrInputs() {

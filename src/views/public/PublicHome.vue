@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { FAQS } from '../../seo/site'
 
 const APP_VERSION = '1.4.0'
 const offlineInstallerUrl = import.meta.env.VITE_OFFLINE_INSTALLER_URL
@@ -91,8 +92,6 @@ const requestParallax = () => {
 let cleanUp = () => {}
 let scrollObserver
 onMounted(() => {
-  const previousTitle = document.title
-  document.title = 'GST Billing Software for Indian Shops | AI Billing'
   const button = document.querySelector('.public-site .menu-button')
   const nav = document.querySelector('.public-site #site-nav')
   const toggle = () => {
@@ -125,7 +124,6 @@ onMounted(() => {
   }
 
   cleanUp = () => {
-    document.title = previousTitle
     button?.removeEventListener('click', toggle)
     nav?.querySelectorAll('a').forEach(link => link.removeEventListener('click', close))
     window.removeEventListener('scroll', requestParallax)
@@ -378,16 +376,7 @@ onBeforeUnmount(() => { cleanUp(); pauseFeatures() })
     <section id="faq" class="section wrap faq">
       <div class="section-heading reveal"><p class="eyebrow"><span></span> Straight answers</p><h2>Before you set up your counter.</h2></div>
       <div class="faq-list reveal">
-        <details><summary>Will billing work without internet?<i>+</i></summary><p>Yes. AI Billing Offline is Windows billing software for shops that need to continue during internet problems. Initial activation needs internet once, but everyday billing, customers, products, payments, stock, reports and thermal printing all continue offline.</p></details>
-        <details><summary>Can I use the app without stock maintenance?<i>+</i></summary><p>Yes. Choose "Billing Only" mode and stock is ignored completely. You can switch to "Warn" (show low-stock alerts) or "Strict" (block overselling) at any time from Settings.</p></details>
-        <details><summary>Does it print on 58mm thermal paper?<i>+</i></summary><p>Yes. Three print sizes: 58mm receipt, 80mm receipt and A4 full invoice. The Windows app supports direct SC588/PSF588 Bluetooth thermal printing. In the browser, standard print works with any connected printer.</p></details>
-        <details><summary>Can I import my existing products?<i>+</i></summary><p>Yes. Download a CSV template, fill in your product name, price, tax rate, SKU, HSN/SAC and opening stock, then upload. Location-specific stock and pricing are also supported during import.</p></details>
-        <details><summary>What happens if the PC has a problem?<i>+</i></summary><p>The offline edition includes manual and daily local backups with validated restore. Keep a recent backup copy on a separate USB drive. Your data can be restored to a fresh installation.</p></details>
-        <details><summary>Can staff use separate logins?<i>+</i></summary><p>Yes. Create staff accounts with four roles: Owner (full access), Admin (all except team management), Accountant (finance modules) or Staff (only assigned modules). Permissions control who can view, create, edit or delete in each section.</p></details>
-        <details><summary>Can I use different GSTINs for different shops?<i>+</i></summary><p>Yes. Each shop/location can have its own GSTIN, state and address. Invoices from that shop automatically use the shop's GSTIN. GST returns can be filed separately per GSTIN.</p></details>
-        <details><summary>Does it support barcodes?<i>+</i></summary><p>Yes. Add EAN-13, EAN-8 or CODE128 barcodes to products, or auto-generate them. Scan barcodes at the POS counter using your phone camera or a USB scanner. Print barcode label sheets for your products.</p></details>
-        <details><summary>What reports are available?<i>+</i></summary><p>Outstanding receivables, GST summary with input credit, profit &amp; loss, expense breakdown by category, collection trends and aging analysis. All reports support date filtering and CSV export.</p></details>
-        <details><summary>Is there a limit on invoices or products?<i>+</i></summary><p>No hard limits in the application. You can create as many invoices, products, clients and transactions as your business needs.</p></details>
+        <details v-for="faq in FAQS" :key="faq.q"><summary>{{ faq.q }}<i>+</i></summary><p>{{ faq.a }}</p></details>
       </div>
     </section>
   </main>
@@ -396,7 +385,7 @@ onBeforeUnmount(() => { cleanUp(); pauseFeatures() })
     <div class="wrap footer-grid">
       <div><a class="brand footer-brand" href="/about"><img src="/logo.png" alt="AI Billing logo"><span>AI Billing</span></a><p>GST billing software, POS, stock control and thermal printing for Indian shops — even when the internet stops.</p></div>
       <div><b>Product</b><a href="#features">GST billing features</a><a href="#editions">Desktop &amp; Web</a><a href="#download">Offline billing software</a><a href="#more">Inventory &amp; reports</a><a href="/register">Free trial</a></div>
-      <div><b>Useful</b><a href="#how">How it works</a><a href="/help">Visual help guides</a><a href="#faq">Questions</a><a href="/login">Customer login</a></div>
+      <div><b>Useful</b><a href="#how">How it works</a><a href="/help">Visual help guides</a><a href="#faq">Questions</a><a href="/login">Customer login</a><a href="/contact">Contact us</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a></div>
     </div>
     <div class="wrap footer-bottom"><span>© 2026 AI Billing</span><span>GST billing · POS · Stock · Quotes · Expenses · Payroll · Barcodes · Reports</span></div>
   </footer>
