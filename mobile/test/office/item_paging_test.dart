@@ -82,6 +82,12 @@ void main() {
     expect(productCalls(server).map((c) => c.query['page']), ['1', '2']);
     expect(find.text('Show more (100 of 130)'), findsOneWidget);
 
+    // The error note sits over the button until it goes.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('No signal'), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('load-more')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('load-more')));
     await tester.pumpAndSettle();
     expect(productCalls(server).map((c) => c.query['page']), ['1', '2', '2']);
