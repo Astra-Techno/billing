@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/line_item.dart';
+import '../core/paged_list.dart';
 import '../core/reference.dart';
 import '../core/strings.dart';
 import '../main.dart';
@@ -417,10 +418,11 @@ class _ProductPicker extends StatefulWidget {
 class _ProductPickerState extends State<_ProductPicker> {
   final _search = TextEditingController();
   Timer? _debounce;
-  List<Map<String, dynamic>> _rows = [];
+  late final _list = PagedRows(_fetch);
   bool _loading = true;
   String? _error;
-  int _seq = 0;
+
+  List<Map<String, dynamic>> get _rows => _list.rows;
 
   @override
   void initState() {
@@ -435,30 +437,52 @@ class _ProductPickerState extends State<_ProductPicker> {
     super.dispose();
   }
 
-  Future<void> _load() async {
-    final seq = ++_seq;
-    setState(() => _error = null);
+  Future<ListPage> _fetch(int page, int limit) {
     final q = _search.text.trim();
+    return SessionScope.read(context).api.list('Product', {
+      'limit': limit,
+      'page': page,
+      'filter.active': 1,
+      'sort_by': 'p.name',
+      'sort_order': 'asc',
+      if (q.isNotEmpty) 'filter.search': '%$q%',
+    });
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
     try {
-      final res = await SessionScope.read(context).api.list('Product', {
-        'limit': 60,
-        'filter.active': 1,
-        'sort_by': 'p.name',
-        'sort_order': 'asc',
-        if (q.isNotEmpty) 'filter.search': '%$q%',
-      });
-      if (!mounted || seq != _seq) return;
-      setState(() {
-        _rows = res.rows;
-        _loading = false;
-      });
+      if (!await _list.reset() || !mounted) return;
+      setState(() => _loading = false);
     } on ApiException catch (e) {
-      if (!mounted || seq != _seq) return;
+      if (!mounted) return;
       setState(() {
         _error = e.message;
         _loading = false;
       });
     }
+  }
+
+  /// Near the end of a scroll; after a failed page, waits for Show more.
+  void _autoMore() {
+    if (!_list.failed) _more();
+  }
+
+  /// Adds the next page, near the end of the list or on Show more.
+  Future<void> _more() async {
+    if (!mounted || !_list.hasMore || _list.loadingMore) return;
+    final fetching = _list.more();
+    setState(() {}); // shows the spinner
+    try {
+      await fetching;
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+    if (mounted) setState(() {});
   }
 
   @override
@@ -488,36 +512,48 @@ class _ProductPickerState extends State<_ProductPicker> {
               ? ErrorRetry(_error!, onRetry: _load)
               : _rows.isEmpty
               ? EmptyNote(t('No item found.'), icon: Icons.inventory_2_outlined)
-              : ListView.separated(
-                  itemCount: _rows.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, i) {
-                    final p = _rows[i];
-                    return ListTile(
-                      onTap: () => Navigator.of(context).pop(p),
-                      title: Text(
-                        '${p['name']}',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        [
-                          if ('${p['hsn_sac'] ?? ''}'.isNotEmpty)
-                            'HSN ${p['hsn_sac']}',
-                          t('GST {rate}%', {
-                            'rate': plainNumber(toNum(p['gst_rate'])),
-                          }),
-                        ].join(' · '),
-                      ),
-                      trailing: Text(
-                        inr(
-                          widget.buying && toNum(p['purchase_price']) > 0
-                              ? p['purchase_price']
-                              : p['price'],
+              : NotificationListener<ScrollNotification>(
+                  onNotification: (n) => nearListEnd(n, _autoMore),
+                  child: ListView.separated(
+                    key: const Key('product-picker-list'),
+                    itemCount: _rows.length + (_list.hasMore ? 1 : 0),
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (context, i) {
+                      if (i == _rows.length) {
+                        return LoadMoreRow(
+                          loading: _list.loadingMore,
+                          shown: _rows.length,
+                          total: _list.total,
+                          onMore: _more,
+                        );
+                      }
+                      final p = _rows[i];
+                      return ListTile(
+                        onTap: () => Navigator.of(context).pop(p),
+                        title: Text(
+                          '${p['name']}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    );
-                  },
+                        subtitle: Text(
+                          [
+                            if ('${p['hsn_sac'] ?? ''}'.isNotEmpty)
+                              'HSN ${p['hsn_sac']}',
+                            t('GST {rate}%', {
+                              'rate': plainNumber(toNum(p['gst_rate'])),
+                            }),
+                          ].join(' · '),
+                        ),
+                        trailing: Text(
+                          inr(
+                            widget.buying && toNum(p['purchase_price']) > 0
+                                ? p['purchase_price']
+                                : p['price'],
+                          ),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      );
+                    },
+                  ),
                 ),
         ),
       ],

@@ -13,16 +13,7 @@ class SqlController
     public function list(Request $request, Response $response, array $args): Response
     {
         $name  = $this->withMethod($args['name'], 'list');
-        $input = array_merge(RequestHolder::all(), ['select_type' => 'list']);
-        $limit = (int)($input['limit'] ?? 0);
-        if ($limit <= 0) {
-            $input['limit'] = 50;
-        } elseif ($limit > 1000) {
-            $input['limit'] = 1000;
-        }
-        if (!isset($input['page']) || (int)$input['page'] < 1) {
-            $input['page'] = 1;
-        }
+        $input = self::pageInput(array_merge(RequestHolder::all(), ['select_type' => 'list']));
         $sql  = (new Sql())->load($name, $input);
         $data = self::redact($sql->assocList());
 
@@ -84,6 +75,27 @@ class SqlController
         $groupColumn = $input['group_by'] ?? null;
         $sql         = (new Sql())->load($name, $input);
         return $this->json($response, ['success' => true, 'data' => $sql->assocList($groupColumn)]);
+    }
+
+    /** Most rows one page of list/{name} may ask for. */
+    public const MAX_PAGE_SIZE = 1000;
+
+    /**
+     * Settles the page a list asks for.
+     *
+     * A caller that sends a limit gets pages of that size (at most
+     * MAX_PAGE_SIZE) and pages through them with page and total. A caller
+     * that sends no limit gets the whole list, like all/{name}: it used to
+     * get the first 50 rows with nothing to say more were left, so pickers,
+     * bills with more than 50 lines and customer statements quietly lost rows.
+     */
+    public static function pageInput(array $input): array
+    {
+        $limit = (int)($input['limit'] ?? 0);
+        $input['limit'] = $limit <= 0 ? 0 : min($limit, self::MAX_PAGE_SIZE);
+        $page = (int)($input['page'] ?? 0);
+        $input['page'] = $input['limit'] > 0 && $page > 1 ? $page : 1;
+        return $input;
     }
 
     /** Columns that must never leave the server, whatever a query selects. */

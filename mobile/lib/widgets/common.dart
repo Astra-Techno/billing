@@ -237,3 +237,53 @@ class OfflineNote extends StatelessWidget {
     ),
   );
 }
+
+/// The end of a list read page by page: a spinner while the next page is on
+/// its way, otherwise a button that fetches it. Lists also fetch it
+/// themselves near the end of a scroll; the button is there for when the
+/// first page does not fill the screen or a page failed.
+class LoadMoreRow extends StatelessWidget {
+  const LoadMoreRow({
+    super.key,
+    required this.loading,
+    required this.shown,
+    required this.total,
+    required this.onMore,
+  });
+
+  final bool loading;
+  final int shown;
+  final int total;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Center(
+      child: loading
+          ? const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : TextButton(
+              key: const Key('load-more'),
+              onPressed: onMore,
+              child: Text(
+                t('Show more ({n} of {total})', {'n': shown, 'total': total}),
+              ),
+            ),
+    ),
+  );
+}
+
+/// For a [NotificationListener] around a list read page by page: calls
+/// [onNearEnd] when the list is scrolled close to its end, so the next page
+/// arrives before the user gets there. The call waits for the current frame,
+/// because a scroll can report while the screen is being laid out.
+bool nearListEnd(ScrollNotification n, VoidCallback onNearEnd) {
+  if (n.metrics.axis == Axis.vertical && n.metrics.extentAfter < 600) {
+    Future.microtask(onNearEnd);
+  }
+  return false;
+}

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { list, task, item } from '../../api'
+import { list, all, task, item } from '../../api'
 import HelpIcon from '../../components/HelpIcon.vue'
 import { inr } from '../../utils/currency'
 import { today } from '../../utils/date'
@@ -161,7 +161,7 @@ async function load() {
   try {
     const [invRes, pRes] = await Promise.all([
       list('Invoice', { sort_by: 'i.created_at', sort_order: 'desc', limit: 500 }),
-      list('Product'),
+      all('Product'),
     ])
     invoices.value = (invRes.data?.data || []).filter(i => i.status !== 'cancelled')
     products.value = pRes.data?.data || []

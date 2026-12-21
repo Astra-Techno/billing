@@ -35,11 +35,18 @@ export function usePagedList(entity, options = {}) {
 
   let debounceTimer = null
   let scrollEl = null
+  // Each fresh load (search, filter, reopening the page) bumps this, so a
+  // page that was still on its way for the old search is dropped instead of
+  // being added under the new one.
+  let generation = 0
 
   async function load(resetPage = true) {
+    if (resetPage) generation++
+    const mine = generation
     if (resetPage) {
       page.value = 1
       loading.value = true
+      loadingMore.value = false
     } else {
       loadingMore.value = true
     }
@@ -50,20 +57,29 @@ export function usePagedList(entity, options = {}) {
       if (params) Object.assign(p, typeof params === 'function' ? params() : params)
 
       const res = await apiList(entity, p)
+      if (mine !== generation) return
       const newData = res.data?.data || []
       total.value = res.data?.total ?? newData.length
 
       if (resetPage) {
         items.value = newData
       } else {
-        items.value = [...items.value, ...newData]
+        // A row added or removed while paging shifts the pages by one;
+        // keep each row once.
+        const have = new Set(items.value.map(r => r?.id))
+        items.value = [...items.value, ...newData.filter(r => r?.id == null || !have.has(r.id))]
       }
-      hasMore.value = items.value.length < total.value
+      // A short page means the end, whatever the total says.
+      hasMore.value = newData.length >= limit && items.value.length < total.value
     } catch {
+      if (mine !== generation) return
       if (resetPage) items.value = []
+      else page.value = Math.max(1, page.value - 1) // let the next scroll retry it
     } finally {
-      loading.value = false
-      loadingMore.value = false
+      if (mine === generation) {
+        loading.value = false
+        loadingMore.value = false
+      }
     }
   }
 
