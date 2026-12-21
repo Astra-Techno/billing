@@ -6,6 +6,7 @@ import '../../core/api.dart';
 import '../../core/barcode.dart';
 import '../../core/format.dart';
 import '../../core/line_item.dart';
+import '../../core/paged_list.dart';
 import '../../core/reference.dart';
 import '../../core/strings.dart';
 import '../../main.dart';
@@ -27,11 +28,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
   final _search = TextEditingController();
   Timer? _debounce;
   String _filter = 'active';
-  List<Map<String, dynamic>> _rows = [];
-  int _total = 0;
+  late final _list = PagedRows(_fetch);
   bool _loading = true;
   String? _error;
-  int _seq = 0;
+
+  List<Map<String, dynamic>> get _rows => _list.rows;
 
   @override
   void initState() {
@@ -46,34 +47,59 @@ class _ProductsScreenState extends State<ProductsScreen> {
     super.dispose();
   }
 
+  Future<ListPage> _fetch(int page, int limit) {
+    final q = _search.text.trim();
+    return SessionScope.read(context).api.list('Product', {
+      'limit': limit,
+      'page': page,
+      'sort_by': 'p.name',
+      'sort_order': 'asc',
+      if (q.isNotEmpty) 'filter.search': '%$q%',
+      'filter.active': _filter == 'off' ? 0 : 1,
+      if (_filter == 'product' || _filter == 'service') 'filter.type': _filter,
+    });
+  }
+
+  /// Reads the first page again: on open, a new search or filter, a pull
+  /// and after a save.
   Future<void> _load() async {
-    final seq = ++_seq;
-    final api = SessionScope.read(context).api;
     setState(() {
       _loading = true;
       _error = null;
     });
-    final q = _search.text.trim();
     try {
-      final res = await api.list('Product', {
-        'limit': 200,
-        'sort_by': 'p.name',
-        'sort_order': 'asc',
-        if (q.isNotEmpty) 'filter.search': '%$q%',
-        'filter.active': _filter == 'off' ? 0 : 1,
-        if (_filter == 'product' || _filter == 'service')
-          'filter.type': _filter,
-      });
-      if (!mounted || seq != _seq) return;
-      setState(() {
-        _rows = res.rows;
-        _total = res.total;
-      });
+      if (!await _list.reset() || !mounted) return;
+      setState(() => _loading = false);
     } on ApiException catch (e) {
-      if (mounted && seq == _seq) setState(() => _error = e.message);
-    } finally {
-      if (mounted && seq == _seq) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _loading = false;
+        });
+      }
     }
+  }
+
+  /// Near the end of a scroll; after a failed page, waits for Show more.
+  void _autoMore() {
+    if (!_list.failed) _more();
+  }
+
+  /// Adds the next page, near the end of the list or on Show more.
+  Future<void> _more() async {
+    if (!mounted || !_list.hasMore || _list.loadingMore) return;
+    final fetching = _list.more();
+    setState(() {}); // shows the spinner
+    try {
+      await fetching;
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _open([int? id]) async {
@@ -154,26 +180,24 @@ class _ProductsScreenState extends State<ProductsScreen> {
                         ),
                       ],
                     )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                      children: [
-                        if (_total > _rows.length)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(
-                              t(
-                                'Showing {n} of {total}. Search to find more.',
-                                {'n': _rows.length, 'total': _total},
-                              ),
-                              style: const TextStyle(color: AppColors.muted),
-                            ),
-                          ),
-                        Card(
-                          child: Column(
-                            children: [for (final p in _rows) _tile(p)],
-                          ),
-                        ),
-                      ],
+                  : NotificationListener<ScrollNotification>(
+                      onNotification: (n) => nearListEnd(n, _autoMore),
+                      // Built row by row as they scroll into view, so a
+                      // shop with thousands of items stays quick.
+                      child: ListView.separated(
+                        key: const Key('product-list'),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                        itemCount: _rows.length + (_list.hasMore ? 1 : 0),
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, i) => i == _rows.length
+                            ? LoadMoreRow(
+                                loading: _list.loadingMore,
+                                shown: _rows.length,
+                                total: _list.total,
+                                onMore: _more,
+                              )
+                            : _tile(_rows[i]),
+                      ),
                     ),
             ),
           ),
@@ -192,6 +216,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     ].join(' · ');
     return ListTile(
       key: Key('product-${p['id']}'),
+      tileColor: Colors.white,
       onTap: () => _open(int.tryParse('${p['id']}')),
       title: Text(
         '${p['name']}',

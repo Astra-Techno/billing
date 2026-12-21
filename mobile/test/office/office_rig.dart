@@ -27,6 +27,22 @@ class Call {
 
 typedef Answer = Object? Function(Call call);
 
+/// A list answer whose total is the whole list, not just these rows.
+class Paged {
+  Paged(this.rows, this.total);
+  final List<Map<String, dynamic>> rows;
+  final int total;
+}
+
+/// Answers list calls from [rows] the way the server does: the page asked
+/// for by limit and page, with the whole list's total. No limit = all rows.
+Answer pagesOf(List<Map<String, dynamic>> rows) => (call) {
+  final limit = int.tryParse(call.query['limit'] ?? '') ?? 0;
+  if (limit <= 0) return Paged(rows, rows.length);
+  final page = int.tryParse(call.query['page'] ?? '') ?? 1;
+  return Paged(rows.skip((page - 1) * limit).take(limit).toList(), rows.length);
+};
+
 /// A small pretend server for the office screens: answers by path, and
 /// keeps every call so a test can check what was sent.
 class OfficeServer {
@@ -59,6 +75,13 @@ class OfficeServer {
     final answer = route(call);
     if (answer is String) {
       return _json({'success': false, 'message': answer}, 422);
+    }
+    if (answer is Paged) {
+      return _json({
+        'success': true,
+        'data': answer.rows,
+        'total': answer.total,
+      }, 200);
     }
     return _json({
       'success': true,

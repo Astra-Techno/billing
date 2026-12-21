@@ -517,6 +517,7 @@ const tamilStrings = <String, String>{
   'Items and prices': 'பொருட்களும் விலைகளும்',
   'Showing {n} of {total}. Search to find more.':
       '{total}-ல் {n} காட்டப்படுகிறது. மேலும் காண தேடுங்கள்.',
+  'Show more ({n} of {total})': 'மேலும் காட்டு ({total}-ல் {n})',
   'Service': 'சேவை',
   'Barcode {code} read. Tap Done to keep it.': 'பார்கோடு {code} படிக்கப்பட்டது. வைத்துக்கொள்ள முடிந்தது என்பதைத் தட்டுங்கள்.',
   'Enter the selling price.': 'விற்பனை விலையை உள்ளிடுங்கள்.',

@@ -47,7 +47,7 @@ Frontend dependencies include Vue Router, Pinia, Axios, VueUse, QRCode and Tailw
 6. Writes go through `TaskController` and `Task::run('Invoice.create', input)`. The factory resolves the class/method, applies task rules, injects the user and optionally wraps execution in a database transaction.
 7. Task code validates inputs, checks context/roles where implemented, persists records and returns a JSON envelope such as `{success, message, data}`.
 
-The API is primarily a generic read/command API rather than a separate REST controller per feature. List responses contain arrays; counts use a separate endpoint. `list` defaults to 200 records and caps explicit limits at 1000. `all` does not apply the same cap.
+The API is primarily a generic read/command API rather than a separate REST controller per feature. List responses contain arrays; counts use a separate endpoint. `list` with a `limit` returns that page (at most 1000 rows) with the full `total`; `list` without a `limit` returns every row, like `all`.
 
 ## Session and tenant model
 
