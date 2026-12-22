@@ -100,7 +100,7 @@ try {
     localStorage.setItem('businesses', JSON.stringify(businesses.map(({ role, permissions, ...business }) => business)))
   })
   await page.reload()
-  for (const menu of ['POS Counter','Clients','Quotes','Expenses','Products','Stock','Reports','Settings']) {
+  for (const menu of ['POS counter','Customers','Quotes','Expenses','Products','Stock','Reports','Settings']) {
     await page.getByRole('link',{name:menu,exact:true}).waitFor()
   }
   await page.goto(base+'/settings')
